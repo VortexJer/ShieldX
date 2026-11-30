@@ -366,6 +366,57 @@ function pestanasDeOrigen(item, tabs) {
              .map(t => t.id);
 }
 
+// ── Lo que lanzas tú desde fuera de la página (o tu agente) ─────────────────
+// Una web solo puede navegar desde dentro, y entonces Chrome apunta quién lo
+// lanzó (webRequest: initiator = origen de la página). Lo que llega SIN
+// initiator lo lanzó el navegador: la barra de direcciones, un marcador, F5 o
+// una extensión. Ahí entran Claude in Chrome (navega con chrome.tabs.update) y
+// Codex in Chrome (Page.navigate por CDP). Sus clics van por CDP
+// (Input.dispatchMouseEvent) y ya llegan como clics reales (isTrusted).
+// Una web no puede fingir una navegación sin initiator: por eso cuenta como tuya.
+const NAV_EXTERNA_VENTANA = 60000;     // ms que una navegación tuya autoriza su descarga
+const navsExternas = new Map();        // tabId -> [{ t, url }]
+const titulosGrupo = new Map();        // groupId -> título (Claude, ChatGPT…) solo para el registro
+
+function apuntarNavExterna(tabId, url) {
+  const ahora = Date.now();
+  const lista = (navsExternas.get(tabId) || []).filter(n => ahora - n.t < NAV_EXTERNA_VENTANA);
+  lista.push({ t: ahora, url });
+  if (lista.length > 20) lista.shift();
+  navsExternas.set(tabId, lista);
+}
+
+// Pestaña cuya navegación externa reciente es la descarga (o un salto de ella).
+// Autoriza SOLO esa URL y UNA vez: si a la vez otra web (u otra pestaña) se
+// descarga algo por su cuenta, tiene otra URL y va a cuarentena; y una web no
+// puede reutilizar la autorización repitiendo la misma URL después.
+function pestanaNavExterna(item) {
+  const urls = [item.url, item.finalUrl].filter(Boolean);
+  const ahora = Date.now();
+  for (const [tabId, lista] of navsExternas) {
+    const i = lista.findIndex(n => ahora - n.t < NAV_EXTERNA_VENTANA && urls.includes(n.url));
+    if (i < 0) continue;
+    // Se gasta: la URL inicial y la final de esta descarga dejan de autorizar.
+    navsExternas.set(tabId, lista.filter(n => !urls.includes(n.url)));
+    return tabId;
+  }
+  return -1;
+}
+
+function agenteDePestana(tab) {
+  const t = tab ? titulosGrupo.get(tab.groupId) : '';
+  const m = /claude|chatgpt|codex/i.exec(t || '');
+  return m ? m[0] : '';
+}
+
+if (chrome.tabGroups) {
+  const guardarGrupo = (g) => { if (g) titulosGrupo.set(g.id, g.title || ''); };
+  chrome.tabGroups.query({}, (gs) => { void chrome.runtime.lastError; (gs || []).forEach(guardarGrupo); });
+  chrome.tabGroups.onCreated.addListener(guardarGrupo);
+  chrome.tabGroups.onUpdated.addListener(guardarGrupo);
+  chrome.tabGroups.onRemoved.addListener((g) => titulosGrupo.delete(g.id));
+}
+
 function askedByUser(item, tabs) {
   // Lo que entrega la propia ShieldX tras pulsar Permitir.
   if (nombreEntrega(item)) return true;
@@ -374,6 +425,14 @@ function askedByUser(item, tabs) {
   if (/^file:/i.test(item.finalUrl || item.url || '')) return true;
   // Otra extensión (gestor de descargas, exportador…) la pide a propósito.
   if (item.byExtensionId) return true;
+  // La abriste tú (barra de direcciones) o tu agente (Claude/Codex in Chrome).
+  const externa = pestanaNavExterna(item);
+  if (externa >= 0) {
+    const tab = (tabs || []).find(t => t.id === externa);
+    const quien = agenteDePestana(tab);
+    registrar(item, 'navegación externa en pestaña ' + externa + (quien ? ' (agente: ' + quien + ')' : ''));
+    return true;
+  }
   // Sin pestaña asociada (Guardar como… de la propia interfaz de Chrome).
   if (typeof item.tabId === 'number' && item.tabId < 0) return true;
 
@@ -670,10 +729,24 @@ function ejecutar(r, permitir) {
   else guardia({ cmd: 'borrar', id: r.gid }, () => {});
 }
 
+// Lo ya decidido no puede volver como aviso. El borrado del auxiliar es
+// asíncrono: un "listar" que estaba en vuelo (o un borrado que falló) devolvía
+// el archivo y hidratar() resucitaba el aviso. Se recuerda un día.
+const DECIDIDAS_TTL = 24 * 60 * 60 * 1000;
+let decididas = {};   // gid -> { t, permitir }
+chrome.storage.local.get(['dlDecididas'], (d) => { decididas = Object.assign(d.dlDecididas || {}, decididas); });
+function apuntarDecidida(gid, permitir) {
+  const ahora = Date.now();
+  for (const k of Object.keys(decididas)) if (ahora - decididas[k].t > DECIDIDAS_TTL) delete decididas[k];
+  decididas[gid] = { t: ahora, permitir: !!permitir };
+  chrome.storage.local.set({ dlDecididas: decididas });
+}
+
 function soltar(gid, permitir) {
   const r = retenidas.get(gid);
   if (!r || r.decidida) return;
   r.decidida = true;
+  apuntarDecidida(gid, permitir);
   clearTimeout(r.timer);
   for (const t of r.tabs) chrome.tabs.sendMessage(t, { type: 'DL_CLOSE', id: gid }, () => void chrome.runtime.lastError);
   if (r.notifId) { pendingDownloads.delete(r.notifId); chrome.notifications.clear(r.notifId); }
@@ -700,6 +773,11 @@ function hidratar(cb) {
     if (m && m.ok) {
       for (const p of m.pendientes || []) {
         if (!p.desordenado || retenidas.has(p.id)) continue;
+        // Ya lo rechazaste: el borrado no llegó a hacerse; se repite, sin aviso.
+        // Permitida: se está entregando; si a los 2 min sigue ahí, la entrega falló y vuelve a preguntarse.
+        const dec = decididas[p.id];
+        if (dec && !dec.permitir) { guardia({ cmd: 'borrar', id: p.id }, () => {}); continue; }
+        if (dec && Date.now() - dec.t < 120000) continue;
         retenidas.set(p.id, { gid: p.id, dlId: null, nombre: p.nombre || 'archivo', origen: p.origen || '',
           detalle: p.origen ? 'Desde: ' + p.origen.replace(/^https?:\/\//, '') + ' · bloqueada antes' : 'Bloqueada anteriormente',
           cuerpo: '', tabs: new Set(), notifId: null, timer: null, estado: 'desordenado', pendiente: null });
@@ -896,7 +974,9 @@ function sitioBase(url) {
 
 function esWeb(url) { return /^https?:/i.test(String(url || '')); }
 
-function comprobarTabunder(tabId, destino) {
+function comprobarTabunder(tabId, destino, externa) {
+  // La lanzó el navegador (tú en la barra, o Claude/Codex in Chrome): no es la web.
+  if (externa) return;
   const ap = aperturas.get(tabId);
   if (!ap || Date.now() - ap.t > TABUNDER_WINDOW) return;
   if (!esWeb(destino) || !esWeb(ap.url)) return;
@@ -932,21 +1012,48 @@ if (chrome.webNavigation) {
       const nav = navsRecientes.get(d.sourceTabId);
       if (nav && Date.now() - nav.t < 1500) {
         aperturas.get(d.sourceTabId).t = Math.min(nav.t, Date.now());
-        comprobarTabunder(d.sourceTabId, nav.url);
+        comprobarTabunder(d.sourceTabId, nav.url, nav.externa);
       }
     });
   });
 
+  // onBeforeNavigate llega ANTES que webRequest, y aún no se sabe quién la lanzó:
+  // se apunta y decide webRequest (que trae initiator). Sin webRequest, como antes.
   chrome.webNavigation.onBeforeNavigate.addListener((d) => {
     if (d.frameId !== 0) return;
-    navsRecientes.set(d.tabId, { t: Date.now(), url: d.url });
-    comprobarTabunder(d.tabId, d.url);
+    navsRecientes.set(d.tabId, { t: Date.now(), url: d.url, decidida: false });
+    if (!chrome.webRequest) comprobarTabunder(d.tabId, d.url, false);
   });
 
   // Una navegación ya hecha deja de ser "en curso" para el caso de orden inverso.
+  // Si no pasó por la red (caché atrás/adelante), webRequest no la vio: se decide aquí.
   chrome.webNavigation.onCommitted.addListener((d) => {
-    if (d.frameId === 0) navsRecientes.delete(d.tabId);
+    if (d.frameId !== 0) return;
+    const nav = navsRecientes.get(d.tabId);
+    if (chrome.webRequest && nav && !nav.decidida) comprobarTabunder(d.tabId, d.url, false);
+    navsRecientes.delete(d.tabId);
   });
+}
+
+const navLogMem = [];   // diagnóstico: últimas navegaciones principales y quién las lanzó
+if (chrome.webRequest) {
+  chrome.webRequest.onBeforeRequest.addListener((d) => {
+    if (d.tabId < 0) return;
+    // Sin initiator (barra, Page.navigate por CDP) o lanzada por una extensión
+    // (chrome.tabs.update pone initiator = chrome-extension://<id>). Una web no
+    // puede poner ninguno de los dos.
+    const externa = !d.initiator || /^chrome-extension:/i.test(d.initiator);
+    navLogMem.push({ t: new Date().toISOString(), tab: d.tabId, url: String(d.url).slice(0, 160), ini: d.initiator || '' });
+    if (navLogMem.length > 30) navLogMem.shift();
+    chrome.storage.local.set({ navLog: navLogMem });
+    if (externa) apuntarNavExterna(d.tabId, d.url);
+    const nav = navsRecientes.get(d.tabId);
+    if (nav) { nav.decidida = true; nav.externa = externa; }
+    comprobarTabunder(d.tabId, d.url, externa);
+  }, { urls: ['<all_urls>'], types: ['main_frame'] });
+}
+
+if (chrome.webNavigation) {
 
   chrome.webNavigation.onCompleted.addListener((d) => {
     if (d.frameId !== 0 || !tabunderAvisos.has(d.tabId)) return;
@@ -961,6 +1068,9 @@ if (chrome.webNavigation) {
 
 chrome.tabs.onRemoved.addListener((tabId) => {
   for (const ap of aperturas.values()) if (ap.nueva === tabId) ap.cerrada = true;
+  // navsExternas NO se borra aquí: Chrome cierra sola la pestaña nueva cuya
+  // navegación acaba en descarga (Claude abre pestaña y navega al archivo); la
+  // autorización caduca por tiempo (NAV_EXTERNA_VENTANA).
   aperturas.delete(tabId); navsRecientes.delete(tabId);
   tabunderAvisos.delete(tabId); tabunderPermitidas.delete(tabId);
 });

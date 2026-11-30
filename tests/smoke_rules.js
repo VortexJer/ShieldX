@@ -42,14 +42,24 @@ const PERMISOS_ESPERADOS = new Set([
   'tabs', 'downloads', 'notifications', 'contextMenus',
   'nativeMessaging', 'downloads.ui',   // auxiliar de cuarentena y burbuja de descargas
   'webNavigation',                     // pestaña rezagada: ver quién abrió qué pestaña
+  'webRequest',                        // solo observar main_frame: initiator vacío = lo lanzaste tú o tu agente
+  'tabGroups',                         // poner nombre (Claude/ChatGPT) al agente en el registro
 ]);
 const sobrantes = manifest.permissions.filter(p => !PERMISOS_ESPERADOS.has(p));
 comprobar('sin permisos de mas' + (sobrantes.length ? ' -> ' + sobrantes : ''),
   sobrantes.length === 0);
 // webNavigation sí hace falta desde 11.9.3.21 (onCreatedNavigationTarget es lo
-// único que dice qué pestaña abrió a cuál); webRequest sigue fuera.
-comprobar('sin webRequest, history, cookies ni bookmarks (ven demasiado)',
-  !manifest.permissions.some(p => /webRequest|history|cookies|bookmarks/.test(p)));
+// único que dice qué pestaña abrió a cuál). webRequest desde 11.9.3.22, pero
+// solo para MIRAR quién lanzó la navegación principal: nunca bloquear ni leer más.
+comprobar('sin webRequestBlocking, history, cookies ni bookmarks (ven demasiado)',
+  !manifest.permissions.some(p => /webRequestBlocking|history|cookies|bookmarks/.test(p)));
+{
+  const bg = fs.readFileSync(path.join(raiz, 'background.js'), 'utf8');
+  const usos = bg.match(/chrome\.webRequest\.\w+/g) || [];
+  comprobar('webRequest solo se usa para observar main_frame (onBeforeRequest, sin extraInfoSpec)',
+    usos.every(u => u === 'chrome.webRequest.onBeforeRequest') &&
+    /types: \['main_frame'\] \}\);/.test(bg));
+}
 comprobar('sin web_accessible_resources (nada de la extension es alcanzable desde la web)',
   manifest.web_accessible_resources === undefined);
 

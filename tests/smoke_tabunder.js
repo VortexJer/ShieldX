@@ -50,7 +50,17 @@ new Function(src)();
 
 const msg = (m, tabId) => disparar('chrome.runtime.onMessage', m, { id: 'test', tab: { id: tabId } }, () => {});
 const abre = (origen, nueva) => disparar('chrome.webNavigation.onCreatedNavigationTarget', { sourceTabId: origen, tabId: nueva });
-const navega = (tab, url) => disparar('chrome.webNavigation.onBeforeNavigate', { tabId: tab, frameId: 0, url });
+// La web navega desde dentro: Chrome trae initiator (el origen de la página).
+const navega = (tab, url) => {
+  disparar('chrome.webNavigation.onBeforeNavigate', { tabId: tab, frameId: 0, url });
+  disparar('chrome.webRequest.onBeforeRequest', { tabId: tab, type: 'main_frame', url, initiator: 'https://descargas.example' });
+};
+// Navegación lanzada por el navegador (barra, Claude in Chrome con tabs.update,
+// Codex in Chrome con Page.navigate): sin initiator.
+const navegaExterna = (tab, url) => {
+  disparar('chrome.webNavigation.onBeforeNavigate', { tabId: tab, frameId: 0, url });
+  disparar('chrome.webRequest.onBeforeRequest', { tabId: tab, type: 'main_frame', url });
+};
 const carga = (tab) => disparar('chrome.webNavigation.onCompleted', { tabId: tab, frameId: 0 });
 
 // 1. El ataque: abre pestaña nueva y la de origen se va a otro sitio.
@@ -111,5 +121,23 @@ comprobar('con el anti-redirección apagado no se toca', actualizadas.length ===
 store.guardEnabled = true; store.siteExcluded = ['descargas.example'];
 abre(1, 8); navega(1, 'https://estafa.example/d');
 comprobar('en un sitio excluido no se toca', actualizadas.length === 0);
+
+// 7. El agente (o tú en la barra) navega la pestaña de origen: no es la web, pasa.
+disparar('chrome.webNavigation.onCommitted', { tabId: 1, frameId: 0, url: 'https://estafa.example/d' });
+store.siteExcluded = [];
+actualizadas.length = 0;
+abre(1, 10);
+navegaExterna(1, 'https://otra-web.example/lo-que-pidio-el-agente');
+comprobar('Claude/Codex in Chrome (navegación sin initiator) no se toma por pestaña rezagada',
+  actualizadas.length === 0);
+disparar('chrome.webNavigation.onCommitted', { tabId: 1, frameId: 0, url: 'https://otra-web.example/lo-que-pidio-el-agente' });
+
+// 8. Atrás/adelante desde caché no pasa por la red: se decide al confirmarse.
+actualizadas.length = 0;
+abre(1, 11);
+disparar('chrome.webNavigation.onBeforeNavigate', { tabId: 1, frameId: 0, url: 'https://estafa.example/cache' });
+disparar('chrome.webNavigation.onCommitted', { tabId: 1, frameId: 0, url: 'https://estafa.example/cache' });
+comprobar('una rezagada servida desde caché (sin webRequest) también se devuelve',
+  actualizadas.some(([id, u]) => id === 1 && u === urls[1]));
 
 process.exitCode = fallos ? 1 : 0;
