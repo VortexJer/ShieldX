@@ -10,22 +10,27 @@ function comprobar(desc, ok) {
   if (!ok) fallos++;
 }
 const dormir = (ms) => new Promise(r => setTimeout(r, ms));
+// Los gestos caducan a los 20 s (GESTURE_WINDOW): para "olvidarlos" se adelanta
+// el reloj del service worker en lugar de esperar.
+const relojReal = Date.now;
+let desfase = 0;
+Date.now = () => relojReal() + desfase;
+function lastGestureReset() { desfase += 60000; }
 
 // ── Stub de chrome ──────────────────────────────────────────────────────────
 const store = {};
 const oyentes = {};
 const acciones = [];          // registro de todo lo que se le hace a una descarga
 let sesionRules = [];
-let notificacionSiguiente = 'n1';
 let badge = {};
 const aPestana = [];      // mensajes enviados a la pestaña
 let recargada = null;
 // Pestañas abiertas (tabs.query). Una DownloadItem real NO trae tabId: la pestaña
 // de origen se deduce del referrer.
 let pestanasAbiertas = [
-  { id: 1, url: 'https://sitio-pirata.example/pagina' },
-  { id: 2, url: 'https://otra.example/' },
-  { id: 5, url: 'https://fondo.example/' },
+  { id: 1, url: 'https://sitio-pirata.example/pagina', active: true, windowId: 1 },
+  { id: 2, url: 'https://otra.example/', windowId: 1 },
+  { id: 5, url: 'https://fondo.example/', windowId: 1 },
 ];
 
 function on(nombre) {
@@ -35,16 +40,39 @@ function disparar(nombre, ...args) {
   for (const f of oyentes[nombre] || []) f(...args);
 }
 
-global.chrome = {
+// Cualquier API que no se defina aquí es muda (sus eventos se registran con
+// su ruta). Antes el stub era cerrado y cada API nueva del service worker
+// (downloads.onChanged, webNavigation…) rompía la prueba entera al arrancar.
+function mudo(ruta) {
+  return new Proxy(function () {}, {
+    get(_, k) {
+      if (k === 'addListener') return (f) => { (oyentes[ruta] = oyentes[ruta] || []).push(f); };
+      return mudo(ruta + '.' + String(k));
+    },
+    apply(_, __, args) { const cb = args.find(a => typeof a === 'function'); if (cb) cb(); return undefined; },
+  });
+}
+function tolerante(obj, ruta) {
+  return new Proxy(obj, { get(t, k) {
+    if (k in t) return (t[k] && typeof t[k] === 'object' && !Array.isArray(t[k])) ? tolerante(t[k], ruta + '.' + String(k)) : t[k];
+    return mudo(ruta + '.' + String(k));
+  } });
+}
+
+const real = {
   runtime: {
     id: 'test', lastError: null,
     onInstalled: on('installed'), onStartup: on('startup'), onMessage: on('message'),
+    getURL: (p) => 'chrome-extension://test/' + p,
+    // Sin programa auxiliar: el guardián tiene que funcionar igual (cuarentena
+    // con nombre inerte) y nunca dejar pasar lo no pedido.
+    connectNative() { throw new Error('sin auxiliar en las pruebas'); },
   },
   storage: {
     local: {
       get(keys, cb) {
         const out = {};
-        for (const k of (Array.isArray(keys) ? keys : Object.keys(keys))) out[k] = store[k];
+        for (const k of (Array.isArray(keys) ? keys : (typeof keys === 'string' ? [keys] : Object.keys(keys)))) out[k] = store[k];
         cb(out);
       },
       set(obj, cb) { Object.assign(store, obj); if (cb) cb(); },
@@ -55,10 +83,18 @@ global.chrome = {
   commands: { onCommand: on('command') },
   tabs: {
     query(o, cb) { cb(pestanasAbiertas); },
-    sendMessage(id, msg, cb) { aPestana.push([id, msg]); if (cb) cb(); },
+    get(id, cb) { cb(pestanasAbiertas.find(t => t.id === id) || { id, url: 'https://x.example/' }); },
+    sendMessage(id, msg, a, b) {
+      aPestana.push([id, msg]);
+      const cb = typeof a === 'function' ? a : b;
+      if (cb) cb({ ok: true });
+    },
     reload(id) { recargada = id; },
-    onUpdated: on('tabUpdated'), onRemoved: on('tabRemoved'),
+    update(id, o, cb) { if (cb) cb(); },
+    create(o, cb) { if (cb) cb({ id: 99 }); },
+    onUpdated: on('tabUpdated'), onRemoved: on('tabRemoved'), onActivated: on('tabActivated'),
   },
+  windows: { getLastFocused(o, cb) { cb({ id: 1 }); } },
   action: {
     setBadgeText(o) { badge = o; },
     setBadgeBackgroundColor() {},
@@ -72,33 +108,62 @@ global.chrome = {
     },
   },
   downloads: {
-    onCreated: on('download'),
-    pause(id, cb) { acciones.push(['pause', id]); cb(); },
-    resume(id, cb) { acciones.push(['resume', id]); if (cb) cb(); },
+    onDeterminingFilename: on('determinar'),
+    onChanged: on('dlCambio'),
+    search(q, cb) { cb([{ id: q.id, state: 'in_progress' }]); },
+    setUiOptions(o, cb) { if (cb) cb(); },
     cancel(id, cb) { acciones.push(['cancel', id]); if (cb) cb(); },
     erase(o, cb) { acciones.push(['erase', o.id]); if (cb) cb(); },
     removeFile(id, cb) { acciones.push(['removeFile', id]); if (cb) cb(); },
+    download(o, cb) { acciones.push(['download', o.url]); if (cb) cb(500); },
+    show() {},
   },
   notifications: {
-    create(o, cb) { acciones.push(['notificar', o.title]); cb(notificacionSiguiente); },
+    create(o, cb) { acciones.push(['notificar', o.title]); if (cb) cb('n1'); },
     clear() {},
     onButtonClicked: on('notifBtn'), onClosed: on('notifClose'),
   },
+  webNavigation: {
+    onCreatedNavigationTarget: on('navCreada'), onBeforeNavigate: on('navAntes'),
+    onCommitted: on('navConfirmada'), onCompleted: on('navCompleta'),
+  },
+  webRequest: { onBeforeRequest: on('peticion') },
 };
+global.chrome = tolerante(real, 'chrome');
 
 new Function(src)();
 disparar('installed');
 
 const mensaje = (msg, tabId, cb) => {
   for (const f of oyentes['message'] || []) {
-    f(msg, { id: 'test', tab: tabId === undefined ? undefined : { id: tabId } }, cb || (() => {}));
+    const tab = tabId === undefined ? undefined : (pestanasAbiertas.find(t => t.id === tabId) || { id: tabId });
+    f(msg, { id: 'test', tab }, cb || (() => {}));
   }
 };
-const descarga = (extra) => Object.assign({
-  id: 7, state: 'in_progress', tabId: 1,
-  url: 'https://sitio-pirata.example/instalador.exe',
-  filename: 'C:\\Users\\x\\Downloads\\instalador.exe', fileSize: 5242880,
-}, extra || {});
+
+// Lanza una descarga por onDeterminingFilename y devuelve lo que decidió:
+// 'pasa' (suggest() sin cambios) o 'cuarentena' (a la subcarpeta ShieldX-temp).
+let idDescarga = 100;
+async function bajar(extra) {
+  const item = Object.assign({
+    id: ++idDescarga, state: 'in_progress',
+    url: 'https://fondo.example/instalador.exe',
+    referrer: 'https://fondo.example/pagina',
+    filename: 'instalador.exe', fileSize: 5242880,
+  }, extra || {});
+  let decision = null;
+  disparar('determinar', item, (s) => {
+    decision = s && s.filename
+      ? (/^ShieldX-temp\//.test(s.filename) ? 'cuarentena' : 'renombrada')
+      : 'pasa';
+  });
+  await dormir(15);
+  return { decision, id: item.id };
+}
+const gid = (dlId) => {
+  const ultimo = [...aPestana].reverse().find(([, m]) => m.type === 'DL_PROMPT' && String(m.id).startsWith(dlId + '-'));
+  return ultimo && ultimo[1].id;
+};
 
 (async () => {
   // ── Valores por defecto ───────────────────────────────────────────────────
@@ -113,125 +178,89 @@ const descarga = (extra) => Object.assign({
   comprobar('actualizar no borra el total bloqueado', store.blockedTotal === 1234);
   comprobar('actualizar no borra los sitios excluidos',
     JSON.stringify(store.siteExcluded) === JSON.stringify(['midominio.es']));
+  store.siteExcluded = [];
 
-  // ── Descargas ─────────────────────────────────────────────────────────────
+  // ── Descargas (guardián actual: onDeterminingFilename + cuarentena) ───────
+  aPestana.length = 0;
+  let r = await bajar();
+  comprobar('descarga sin ningun clic: a cuarentena', r.decision === 'cuarentena');
+  comprobar('y se avisa en la pestaña de su sitio (DL_PROMPT a la 5)',
+    aPestana.some(([id, m]) => id === 5 && m.type === 'DL_PROMPT'));
+
+  // Rechazar mientras baja: se cancela y se borra del historial y del disco.
   acciones.length = 0;
-  disparar('download', descarga());
+  mensaje({ type: 'DL_DECISION', id: gid(r.id), permitir: false }, 5);
   await dormir(10);
-  comprobar('descarga sin ningun clic previo: se pausa y se pregunta',
-    acciones.some(a => a[0] === 'pause') && acciones.some(a => a[0] === 'notificar'));
+  comprobar('"Cancelar y borrar" cancela, borra el fichero y el historial',
+    acciones.some(a => a[0] === 'cancel' && a[1] === r.id) &&
+    acciones.some(a => a[0] === 'removeFile' && a[1] === r.id) &&
+    acciones.some(a => a[0] === 'erase' && a[1] === r.id));
 
-  // Cerrar la notificacion sin elegir = cancelar (opcion segura).
-  acciones.length = 0;
-  disparar('notifClose', 'n1');
-  comprobar('cerrar la notificacion sin elegir cancela la descarga',
-    acciones.some(a => a[0] === 'cancel' && a[1] === 7));
+  // Con un clic en la pestaña de origen (por referrer), es tuya.
+  mensaje({ type: 'GESTURE' }, 5);
+  r = await bajar();
+  comprobar('con clic en la pestaña de origen (referrer) pasa sin preguntar', r.decision === 'pasa');
 
-  // Permitir la reanuda.
-  notificacionSiguiente = 'n2';
-  acciones.length = 0;
-  disparar('download', descarga({ id: 8 }));
-  await dormir(10);
-  disparar('notifBtn', 'n2', 0);
-  comprobar('boton Permitir reanuda la descarga',
-    acciones.some(a => a[0] === 'resume' && a[1] === 8));
-
-  // Cancelar la borra del historial.
-  notificacionSiguiente = 'n3';
-  acciones.length = 0;
-  disparar('download', descarga({ id: 9 }));
-  await dormir(10);
-  disparar('notifBtn', 'n3', 1);
-  comprobar('boton Cancelar cancela Y borra del historial',
-    acciones.some(a => a[0] === 'cancel' && a[1] === 9) &&
-    acciones.some(a => a[0] === 'erase' && a[1] === 9));
-
-  // Con un clic reciente en esa pestana, la descarga es tuya: ni se toca.
+  // El clic de OTRA pestaña no autoriza lo que se baja la 5.
+  lastGestureReset();
   mensaje({ type: 'GESTURE' }, 1);
-  acciones.length = 0;
-  disparar('download', descarga({ id: 10 }));
-  await dormir(10);
-  comprobar('descarga tras un clic tuyo: pasa sin preguntar', acciones.length === 0);
+  r = await bajar();
+  comprobar('el clic de otra pestaña no autoriza la descarga', r.decision === 'cuarentena');
 
-  // El clic de OTRA pestana no vale como permiso.
-  acciones.length = 0;
-  disparar('download', descarga({ id: 11, tabId: 2 }));
-  await dormir(10);
-  comprobar('el clic de otra pestana no autoriza la descarga',
-    acciones.some(a => a[0] === 'pause'));
+  // Sin referrer: vale solo un clic en una pestaña del MISMO sitio que el archivo.
+  r = await bajar({ referrer: '', url: 'https://otra.example/a.zip' });
+  comprobar('sin referrer y sin clic en su sitio: a cuarentena', r.decision === 'cuarentena');
+  mensaje({ type: 'GESTURE' }, 2);
+  r = await bajar({ referrer: '', url: 'https://otra.example/a.zip' });
+  comprobar('sin referrer, con clic en una pestaña de su sitio: pasa', r.decision === 'pasa');
 
-  // Descargas sin pestana (Guardar como... de Chrome): no se vigilan.
-  acciones.length = 0;
-  disparar('download', descarga({ id: 12, tabId: -1 }));
-  await dormir(10);
-  comprobar('descarga sin pestana (Guardar como) no se toca', acciones.length === 0);
+  // Navegación lanzada por el navegador (barra, enlace de otra app, tu agente):
+  // sin initiator. Autoriza ESA URL una sola vez.
+  lastGestureReset();
+  disparar('peticion', { tabId: 7, type: 'main_frame', url: 'https://cdn.example/doc.pdf' });
+  r = await bajar({ referrer: '', url: 'https://cdn.example/doc.pdf' });
+  comprobar('enlace abierto desde fuera (sin initiator): pasa', r.decision === 'pasa');
+  r = await bajar({ referrer: '', url: 'https://cdn.example/doc.pdf' });
+  comprobar('la misma URL no se puede reutilizar despues', r.decision === 'cuarentena');
 
-  // Con el interruptor de descargas apagado, no se vigila nada.
+  // Un enlace con target=_blank: el clic fue en la pestaña de ORIGEN y la
+  // descarga sale de la pestaña nueva, sin referrer y de otro sitio.
+  mensaje({ type: 'GESTURE' }, 1);
+  disparar('navCreada', { sourceTabId: 1, tabId: 30, url: 'https://archivos.example/informe.pdf' });
+  await dormir(5);
+  r = await bajar({ referrer: '', url: 'https://archivos.example/informe.pdf' });
+  comprobar('descarga de una pestaña abierta con tu clic: pasa', r.decision === 'pasa');
+  lastGestureReset();
+  disparar('navCreada', { sourceTabId: 2, tabId: 31, url: 'https://archivos.example/sola.exe' });
+  await dormir(5);
+  r = await bajar({ referrer: '', url: 'https://archivos.example/sola.exe' });
+  comprobar('pestaña abierta SIN clic en el origen: a cuarentena', r.decision === 'cuarentena');
+
+  // Lo que no es de una web: otra extensión, un file://, "Guardar como".
+  r = await bajar({ byExtensionId: 'otra-extension' });
+  comprobar('descarga pedida por otra extension: pasa', r.decision === 'pasa');
+  r = await bajar({ url: 'file:///C:/x/y.txt', referrer: '' });
+  comprobar('un file:// local: pasa', r.decision === 'pasa');
+  r = await bajar({ tabId: -1, referrer: '' , url: 'https://zzz.example/q.bin' });
+  comprobar('sin pestaña (Guardar como de Chrome): pasa', r.decision === 'pasa');
+
+  // Interruptores.
   store.downloadGuard = false;
-  acciones.length = 0;
-  disparar('download', descarga({ id: 13, tabId: 3 }));
-  await dormir(10);
-  comprobar('con "descargas vigiladas" en OFF no se interviene', acciones.length === 0);
+  r = await bajar();
+  comprobar('con "descargas vigiladas" en OFF no se interviene', r.decision === 'pasa');
   store.downloadGuard = true;
-
-  // Con ShieldX pausado del todo, tampoco.
   store.enabled = false;
-  acciones.length = 0;
-  disparar('download', descarga({ id: 14, tabId: 4 }));
-  await dormir(10);
-  comprobar('con ShieldX pausado no se interviene', acciones.length === 0);
+  r = await bajar();
+  comprobar('con ShieldX pausado no se interviene', r.decision === 'pasa');
   store.enabled = true;
 
-  // ── Descargas con la forma REAL de DownloadItem: sin tabId, con referrer ──
-  // (El hueco que dejó la vigilancia muerta en Chrome: el campo tabId no existe.)
-  const real = (extra) => Object.assign(descarga({ tabId: undefined }),
-    { referrer: 'https://fondo.example/pagina' }, extra || {});
-
+  // Un DL_DECISION de una página web cualquiera sin pestaña no vale.
+  aPestana.length = 0;
+  r = await bajar();
   acciones.length = 0;
-  disparar('download', real({ id: 20 }));
+  for (const f of oyentes['message'] || []) f({ type: 'DL_DECISION', id: gid(r.id), permitir: true }, { id: 'test' }, () => {});
   await dormir(10);
-  comprobar('DownloadItem real sin clic en su pestana: se pausa y se pregunta',
-    acciones.some(a => a[0] === 'pause' && a[1] === 20) &&
-    acciones.some(a => a[0] === 'notificar'));
-
-  // Un clic en OTRA pestana (la 1) no autoriza la descarga de la 5.
-  mensaje({ type: 'GESTURE' }, 1);
-  acciones.length = 0;
-  disparar('download', real({ id: 21 }));
-  await dormir(10);
-  comprobar('el clic de otra pestana no autoriza (referrer de la pestana 5)',
-    acciones.some(a => a[0] === 'pause' && a[1] === 21));
-
-  // Con un clic en su propia pestana, pasa.
-  mensaje({ type: 'GESTURE' }, 5);
-  acciones.length = 0;
-  disparar('download', real({ id: 22 }));
-  await dormir(10);
-  comprobar('con clic en la pestana de origen (por referrer) pasa sin preguntar',
-    acciones.length === 0);
-
-  // Sin referrer ni pestana: vale cualquier clic reciente.
-  acciones.length = 0;
-  disparar('download', real({ id: 23, referrer: '' }));
-  await dormir(10);
-  comprobar('sin pista de origen, un clic reciente en cualquier pestana autoriza',
-    acciones.length === 0);
-
-  // Descarga ya terminada (fichero pequeno): no se puede pausar, se avisa igual.
-  store.downloadGuard = true;
-  pestanasAbiertas = [{ id: 9, url: 'https://tercera.example/' }];
-  acciones.length = 0;
-  disparar('download', real({ id: 24, referrer: 'https://tercera.example/x', state: 'complete' }));
-  await dormir(10);
-  comprobar('descarga ya terminada sin clic: se avisa igualmente',
-    acciones.some(a => a[0] === 'notificar'));
-  notificacionSiguiente = 'n24';
-  acciones.length = 0;
-  disparar('download', real({ id: 25, referrer: 'https://tercera.example/x', state: 'complete' }));
-  await dormir(10);
-  disparar('notifBtn', 'n24', 1);
-  comprobar('"Cancelar y borrar" tambien borra el fichero del disco',
-    acciones.some(a => a[0] === 'removeFile' && a[1] === 25));
+  comprobar('DL_DECISION sin pestaña ni popup se ignora', acciones.length === 0);
 
   // ── Contadores ────────────────────────────────────────────────────────────
   store.blockedTotal = 0;

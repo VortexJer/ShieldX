@@ -1,0 +1,10 @@
+<!doctype html><meta charset=utf-8><title>pop-under a otro sitio</title>
+<body style="margin:0;font:16px system-ui">
+<div id="zona" style="height:420px;background:#eee">zona sin boton: el clic dispara un pop-under a OTRO sitio</div>
+<button id="legit" onclick="window.open('http://127.0.0.1:'+location.port+'/ok.html','_blank')">Boton: abrir otro sitio</button>
+<div id="tarjeta" style="padding:20px;background:#ddf" onclick="window.open('/ok.html','_blank')">Tarjeta (div sin cursor): abre el visor del MISMO sitio</div>
+<button id="self" onclick="setTimeout(()=>window.open('/ok.html','_self'),6000)">_self tras 6 s</button>
+<button id="descarga" onclick="setTimeout(()=>{const a=document.createElement('a');a.href='/ok.html?descarga';a.click();},6000)">Descargar (a.click sin target tras 6 s)</button>
+<script>
+document.getElementById('zona').addEventListener('click',()=>{ window.open('http://127.0.0.1:'+location.port+'/ok.html?popunder','_blank'); });
+</script>

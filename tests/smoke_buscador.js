@@ -139,7 +139,8 @@ function resultado({ etiqueta, texto, bloqueId, conFormulario }) {
   const pasada2 = montar('www.miweb.es');
 
   const aOtroDominio = nodo({ tag: 'meta' });
-  aOtroDominio.getAttribute = (k) => (k === 'content' ? '0;url=https://sitio-scam.example/x' : null);
+  // El ataque: mientras lees, a los pocos segundos te arrastra a otra web.
+  aOtroDominio.getAttribute = (k) => (k === 'content' ? '8;url=https://sitio-scam.example/x' : null);
   const alMismo = nodo({ tag: 'meta' });
   alMismo.getAttribute = (k) => (k === 'content' ? '5;url=https://www.miweb.es/otra' : null);
   const aSubdominio = nodo({ tag: 'meta' });
@@ -151,10 +152,15 @@ function resultado({ etiqueta, texto, bloqueId, conFormulario }) {
   const javascriptUrl = nodo({ tag: 'meta' });
   javascriptUrl.getAttribute = (k) => (k === 'content' ? '0;url=javascript:alert(1)' : null);
 
-  metas = [aOtroDominio, alMismo, aSubdominio, sinUrl, relativo, javascriptUrl];
-  await pasada2();
+  const pasarela = nodo({ tag: 'meta' });
+  pasarela.getAttribute = (k) => (k === 'content' ? '0;url=https://destino.example/articulo' : null);
 
-  comprobar('el meta-refresh hacia otro dominio se retira', aOtroDominio.quitado === true);
+  metas = [aOtroDominio, alMismo, aSubdominio, sinUrl, relativo, javascriptUrl, pasarela];
+  await pasada2();
+  comprobar('una pasarela (refresh inmediato, pagina vacia) se deja: es un enlace de fuera',
+    !pasarela.quitado);
+
+  comprobar('el meta-refresh con retardo hacia otro dominio se retira', aOtroDominio.quitado === true);
   comprobar('el que recarga la misma web se respeta', !alMismo.quitado);
   comprobar('el que va a un subdominio propio se respeta', !aSubdominio.quitado);
   comprobar('el refresh sin URL (recarga) se respeta', !sinUrl.quitado);

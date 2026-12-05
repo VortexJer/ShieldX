@@ -13,7 +13,7 @@
 const VALID_MSG_TYPES = new Set([
   'BLOCKED', 'COOKIE_BLOCKED', 'GET_STATS', 'SET_SITE', 'RESET_STATS',
   'GESTURE', 'GUARD_BLOCKED', 'SYNC_RULES', 'DL_DECISION', 'DL_LIST',
-  'TABUNDER_ALLOW'
+  'TABUNDER_ALLOW', 'POPUP_OPEN'
 ]);
 
 const DEFAULTS = {
@@ -264,11 +264,18 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   // El content script avisa de cada clic real. Sirve para distinguir la
   // descarga que ha pedido el usuario de la que arranca sola.
   if (msg.type === 'GESTURE') {
-    if (tabId !== undefined) lastGesture.set(tabId, Date.now());
+    if (tabId !== undefined) {
+      // Instante del evento según la página; si es absurdo, el de llegada.
+      const ahora = Date.now();
+      const t = Number(msg.t);
+      const cuando = (t > ahora - 5000 && t <= ahora + 50) ? t : ahora;
+      lastGesture.set(tabId, Math.max(lastGesture.get(tabId) || 0, cuando));
+    }
     return;
   }
 
   if (msg.type === 'GUARD_BLOCKED') {
+    registrarBloqueo(msg.kind || 'popup', msg.url, sender.tab && sender.tab.url);
     addToTotal(1);
     if (tabId !== undefined) {
       pageCounts.set(tabId, (pageCounts.get(tabId) || 0) + 1);
@@ -277,6 +284,19 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     chrome.storage.local.get(['redirectsBlocked'], (data) => {
       chrome.storage.local.set({ redirectsBlocked: (data.redirectsBlocked || 0) + 1 });
     });
+    return;
+  }
+
+  // "Abrir" en el aviso de ventana bloqueada: lo pide el usuario con un clic en
+  // NUESTRO botón (no en la página), así que se abre, pero desde aquí: pestaña
+  // nueva junto a la suya y sin window.opener, la web no puede tocarla.
+  if (msg.type === 'POPUP_OPEN') {
+    const url = String(msg.url || '');
+    if (sender.tab && /^https?:/i.test(url)) {
+      registrarBloqueo('abierto-por-usuario', url, sender.tab.url);
+      chrome.tabs.create({ url, index: sender.tab.index + 1, openerTabId: sender.tab.id },
+        () => void chrome.runtime.lastError);
+    }
     return;
   }
 
@@ -403,6 +423,43 @@ function pestanaNavExterna(item) {
   return -1;
 }
 
+// ── Pestañas que abre un enlace (target=_blank, Ctrl+clic, "abrir en pestaña
+// nueva") ─────────────────────────────────────────────────────────────────────
+// Si lo que carga esa pestaña es una descarga, Chrome la cierra sola y el
+// DownloadItem puede llegar sin referrer: el clic estaba en la pestaña de
+// ORIGEN, que es de otro sitio (un resultado de Google que es un PDF, el
+// botón "Descargar" que abre pestaña). Se apunta qué URLs pidió cada pestaña
+// nueva y de qué pestaña salió; la descarga vale si coincide la URL y en la
+// de origen hubo un clic tuyo.
+const ABIERTA_VENTANA = 30000;
+const pestanasAbiertas = new Map();   // tabId nueva -> { origen, t, urls: [] }
+
+function apuntarPestanaAbierta(nueva, origen, url) {
+  pestanasAbiertas.set(nueva, { origen, t: Date.now(), urls: url ? [url] : [] });
+}
+
+function apuntarUrlDePestanaAbierta(tabId, url) {
+  const p = pestanasAbiertas.get(tabId);
+  if (!p || Date.now() - p.t > ABIERTA_VENTANA) return;
+  if (p.urls.length < 10) p.urls.push(url);
+}
+
+function pestanaAbiertaPorClic(item) {
+  const urls = [item.url, item.finalUrl].filter(Boolean);
+  const ahora = Date.now();
+  for (const [nueva, p] of pestanasAbiertas) {
+    if (ahora - p.t > ABIERTA_VENTANA) { pestanasAbiertas.delete(nueva); continue; }
+    if (!p.urls.some(u => urls.includes(u))) continue;
+    const gesto = lastGesture.get(p.origen) || 0;
+    // El clic en el origen, poco ANTES de abrirse la pestaña.
+    if (gesto && p.t - gesto < GESTURE_WINDOW && gesto <= p.t + 50) {
+      pestanasAbiertas.delete(nueva);   // se gasta
+      return p.origen;
+    }
+  }
+  return -1;
+}
+
 function agenteDePestana(tab) {
   const t = tab ? titulosGrupo.get(tab.groupId) : '';
   const m = /claude|chatgpt|codex/i.exec(t || '');
@@ -431,6 +488,12 @@ function askedByUser(item, tabs) {
     const tab = (tabs || []).find(t => t.id === externa);
     const quien = agenteDePestana(tab);
     registrar(item, 'navegación externa en pestaña ' + externa + (quien ? ' (agente: ' + quien + ')' : ''));
+    return true;
+  }
+  // Un enlace tuyo la abrió en pestaña nueva y esa pestaña era la descarga.
+  const porClic = pestanaAbiertaPorClic(item);
+  if (porClic >= 0) {
+    registrar(item, 'pestaña abierta con un clic en la pestaña ' + porClic);
     return true;
   }
   // Sin pestaña asociada (Guardar como… de la propia interfaz de Chrome).
@@ -972,6 +1035,8 @@ function sitioBase(url) {
   } catch (_) { return ''; }
 }
 
+function sinAncla(url) { return String(url || '').split('#')[0]; }
+
 function esWeb(url) { return /^https?:/i.test(String(url || '')); }
 
 function comprobarTabunder(tabId, destino, externa) {
@@ -984,7 +1049,20 @@ function comprobarTabunder(tabId, destino, externa) {
   // Excepción: la pestaña nueva ya se cerró sola. Es el inicio de sesión con
   // Google o el pago con PayPal, que al terminar devuelven a la original.
   if (ap.cerrada) return;
-  if ((lastGesture.get(tabId) || 0) > ap.t + 300) return;        // la has vuelto a tocar tú
+  // Recargar la misma página (o saltar a un ancla) no cambia de web.
+  if (sinAncla(destino) === sinAncla(ap.url)) return;
+  // Dentro del mismo sitio se deja: la página de "gracias por descargar", el
+  // formulario que abre el resultado y actualiza esta, el paso 2 de un
+  // trámite… El tab-under de verdad manda a OTRO sitio. Si el mismo sitio es
+  // solo un trampolín (/out?url=…), la redirección final se mira al confirmar.
+  if (sitioBase(destino) === sitioBase(ap.url)) {
+    const nav = navsRecientes.get(tabId);
+    if (nav) nav.mismoSitio = true;
+    return;
+  }
+  // La has vuelto a tocar tú: un gesto cuyo EVENTO es posterior a la apertura.
+  // El clic que abrió la pestaña es anterior por fuerza (abre porque lo pulsas).
+  if ((lastGesture.get(tabId) || 0) > ap.t) return;
   if (tabunderPermitidas.get(tabId) === destino) { tabunderPermitidas.delete(tabId); return; }
   chrome.storage.local.get(['enabled', 'guardEnabled', 'siteExcluded'], (data) => {
     if (data.enabled === false || data.guardEnabled === false) return;
@@ -992,6 +1070,7 @@ function comprobarTabunder(tabId, destino, externa) {
     if (host && Array.isArray(data.siteExcluded) && data.siteExcluded.includes(host)) return;
     aperturas.delete(tabId);
     navsRecientes.delete(tabId);
+    registrarBloqueo('tabunder', destino, ap.url);
     tabunderAvisos.set(tabId, destino);
     // Lanzar otra navegación a la página que tenía cancela la que estaba en curso.
     chrome.tabs.update(tabId, { url: ap.url }, () => void chrome.runtime.lastError);
@@ -1008,6 +1087,7 @@ if (chrome.webNavigation) {
     chrome.tabs.get(d.sourceTabId, (tab) => {
       if (chrome.runtime.lastError || !tab) return;
       aperturas.set(d.sourceTabId, { t: Date.now(), url: tab.url, nueva: d.tabId });
+      apuntarPestanaAbierta(d.tabId, d.sourceTabId, d.url);
       // Orden inverso: la web cambió la pestaña de origen justo ANTES de abrir la nueva.
       const nav = navsRecientes.get(d.sourceTabId);
       if (nav && Date.now() - nav.t < 1500) {
@@ -1031,8 +1111,23 @@ if (chrome.webNavigation) {
     if (d.frameId !== 0) return;
     const nav = navsRecientes.get(d.tabId);
     if (chrome.webRequest && nav && !nav.decidida) comprobarTabunder(d.tabId, d.url, false);
+    // Trampolín del mismo sitio que acabó en otro: se decide con la URL final.
+    else if (nav && nav.mismoSitio && !nav.externa) {
+      navsRecientes.delete(d.tabId);
+      comprobarTabunder(d.tabId, d.url, false);
+    }
     navsRecientes.delete(d.tabId);
   });
+}
+
+// Diagnóstico de bloqueos del anti-redirección: qué, desde qué página y hacia
+// dónde. Sin esto los falsos positivos solo se veían como "no hace nada".
+const guardLogMem = [];
+function registrarBloqueo(kind, url, pagina) {
+  guardLogMem.push({ t: new Date().toISOString(), kind: String(kind).slice(0, 30),
+    url: String(url || '').slice(0, 200), pagina: String(pagina || '').slice(0, 200) });
+  if (guardLogMem.length > 50) guardLogMem.shift();
+  chrome.storage.local.set({ guardLog: guardLogMem });
 }
 
 const navLogMem = [];   // diagnóstico: últimas navegaciones principales y quién las lanzó
@@ -1047,6 +1142,7 @@ if (chrome.webRequest) {
     if (navLogMem.length > 30) navLogMem.shift();
     chrome.storage.local.set({ navLog: navLogMem });
     if (externa) apuntarNavExterna(d.tabId, d.url);
+    apuntarUrlDePestanaAbierta(d.tabId, d.url);
     const nav = navsRecientes.get(d.tabId);
     if (nav) { nav.decidida = true; nav.externa = externa; }
     comprobarTabunder(d.tabId, d.url, externa);
@@ -1072,5 +1168,7 @@ chrome.tabs.onRemoved.addListener((tabId) => {
   // navegación acaba en descarga (Claude abre pestaña y navega al archivo); la
   // autorización caduca por tiempo (NAV_EXTERNA_VENTANA).
   aperturas.delete(tabId); navsRecientes.delete(tabId);
+  // pestanasAbiertas NO: la pestaña de una descarga se cierra sola antes de
+  // que llegue el DownloadItem. Caduca por tiempo.
   tabunderAvisos.delete(tabId); tabunderPermitidas.delete(tabId);
 });

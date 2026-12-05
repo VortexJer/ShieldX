@@ -113,10 +113,51 @@
     return Date.now() - lastGesture <= MARGEN[fuerza];
   }
 
-  function allowNewWindow() {
+  // Sitio "base" (ejemplo.com de www.ejemplo.com / cdn.ejemplo.com).
+  function sitio(host) {
+    return String(host || '').toLowerCase().replace(/^www\./, '').split('.').slice(-2).join('.');
+  }
+
+  // ¿Adónde va? 'mismo' (mismo sitio), 'blanco' (about:blank / vacío: se
+  // rellenará luego) u 'otro'. Un pop-under SIEMPRE manda a otro sitio: la
+  // ventana del propio sitio (vista de impresión, el visor del PDF, "abrir en
+  // pestaña nueva" de su propio menú) no es el vector y bloquearla solo deja
+  // botones muertos.
+  function destino(url) {
+    const u = String(url == null ? '' : url).trim();
+    if (!u || /^about:blank$/i.test(u)) return 'blanco';
+    try {
+      const d = new URL(u, location.href);
+      if (d.protocol === 'blob:' || d.protocol === 'data:') return 'mismo';
+      if (d.protocol !== 'http:' && d.protocol !== 'https:') return 'otro';
+      return sitio(d.hostname) === sitio(location.hostname) ? 'mismo' : 'otro';
+    } catch (_) { return 'otro'; }
+  }
+
+  // La propia marca del navegador: ¿hay activación de usuario ahora mismo?
+  function activacionNavegador() {
+    try { return !!(navigator.userActivation && navigator.userActivation.isActive); }
+    catch (_) { return false; }
+  }
+
+  function allowNewWindow(url) {
     if (!enabled()) return true;
+    const a = destino(url);
+    // Mismo sitio: basta con que haya habido un gesto tuyo reciente, sobre lo
+    // que sea (una tarjeta, una fila de tabla…). Sin gesto ninguno, no.
+    if (a === 'mismo') {
+      return Date.now() - lastGesture <= MARGEN[2] || activacionNavegador();
+    }
     if (openedInGesture >= 1) return false;   // ráfaga de ventanas
     return gestureAuthorizes();
+  }
+
+  // window.open con destino _self/_top/_parent (o el nombre de esta misma
+  // ventana) NO abre nada: navega aquí. No es un pop-up.
+  function esMismaVentana(name) {
+    const n = String(name == null ? '' : name).trim().toLowerCase();
+    if (n === '_self' || n === '_top' || n === '_parent') return true;
+    try { return !!n && n === String(window.name || '').toLowerCase(); } catch (_) { return false; }
   }
 
   function report(kind, url) {
@@ -156,8 +197,11 @@
     Object.defineProperty(window, 'open', {
       configurable: true, writable: true,
       value: function open(url, name, features) {
-        if (!allowNewWindow()) { report('popup', url); return fakeWindow(); }
-        openedInGesture++;
+        if (esMismaVentana(name)) {
+          try { return nativeOpen.apply(window, arguments); } catch (_) { return null; }
+        }
+        if (!allowNewWindow(url)) { report('popup', url); return fakeWindow(); }
+        if (destino(url) !== 'mismo') openedInGesture++;
         try { return nativeOpen.apply(window, arguments); }
         catch (_) { return fakeWindow(); }
       }
@@ -170,9 +214,15 @@
   try {
     HTMLElement.prototype.click = function click() {
       if (enabled() && this instanceof HTMLAnchorElement) {
+        // Solo cuenta lo que abre una pestaña NUEVA. Un <a> sin target creado
+        // al vuelo navega en esta misma pestaña (botones "Descargar" o
+        // "Continuar" que primero hablan con el servidor): bloquearlo dejaba
+        // el botón muerto, y location.href hace lo mismo sin poder pararse.
         const target = (this.getAttribute('target') || '').toLowerCase();
-        const suelto = !this.isConnected;   // creado al vuelo, nunca insertado
-        if ((target === '_blank' || suelto) && !allowNewWindow()) {
+        const nueva = target === '_blank' ||
+                      (target && !['_self', '_top', '_parent'].includes(target) &&
+                       target !== String(window.name || '').toLowerCase());
+        if (nueva && !allowNewWindow(this.href)) {
           // Descarga programática legítima: el botón "Exportar" que crea un
           // <a download> o un blob:/data: al vuelo. No es el vector del
           // pop-under, que necesita navegar a un dominio http de spam.
@@ -195,7 +245,7 @@
     HTMLFormElement.prototype.submit = function submit() {
       if (enabled()) {
         const target = (this.getAttribute('target') || '').toLowerCase();
-        if (target === '_blank' && !allowNewWindow()) {
+        if (target === '_blank' && !allowNewWindow(this.action)) {
           report('form', this.action);
           return;
         }

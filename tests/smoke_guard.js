@@ -204,7 +204,8 @@ for (const fn of handlers['pointerdown'] || []) fn({ isTrusted: false, target: b
 r = global.window.open('https://porno-scam.example');
 comprobar('clic sintetico (isTrusted=false) no autoriza', aperturasReales === 0 && !r.real);
 
-// 15. Anchor suelto SIN target pero con href http: sigue siendo pop-under.
+// 15. Anchor suelto SIN target: navega en ESTA pestaña (botones "Descargar"
+//     que primero hablan con el servidor). No abre nada: no se toca.
 const sueltoHttp = new global.HTMLAnchorElement();
 sueltoHttp.isConnected = false;
 sueltoHttp.href = 'https://scam.example/x';
@@ -212,7 +213,17 @@ sueltoHttp.getAttribute = () => null;
 clicNativo = 0;
 gesto(fondo);
 sueltoHttp.click();
-comprobar('anchor suelto hacia http sin gesto valido, bloqueado', clicNativo === 0);
+comprobar('anchor suelto sin target navega en la misma pestaña: se deja', clicNativo === 1);
+
+// 15b. Pero con target=_blank hacia otro sitio y sin gesto valido, bloqueado.
+const sueltoBlank = new global.HTMLAnchorElement();
+sueltoBlank.isConnected = false;
+sueltoBlank.href = 'https://scam.example/y';
+sueltoBlank.getAttribute = (k) => (k === 'target' ? '_blank' : null);
+clicNativo = 0;
+gesto(fondo);
+sueltoBlank.click();
+comprobar('anchor suelto _blank hacia otro sitio sin gesto valido, bloqueado', clicNativo === 0);
 
 // 16. Anchor CONECTADO y sin target: es un enlace normal, jamas se toca.
 const anclaNormal = new global.HTMLAnchorElement();
@@ -304,6 +315,35 @@ r = global.window.open('https://destino.example');
 comprobar('div con pointer: dentro de 1,5 s si autoriza',
   aperturasReales === 1 && r.real === true);
 
+Date.now = reloj;
+
+// 21b. window.open(url, '_self') navega aquí: no es un pop-up, ni sin gesto.
+let reloj2 = Date.now() + 3600000;   // una hora después: ningún gesto reciente
+Date.now = () => reloj2;
+aperturasReales = 0;
+r = global.window.open('https://otro.example/paso2', '_self');
+comprobar('window.open con _self no se bloquea (no abre ventana)', aperturasReales === 1);
+
+// 21c. Ventana del MISMO sitio tras un clic sobre lo que sea (una tarjeta):
+//      el pop-under siempre va a otro sitio.
+aperturasReales = 0;
+gesto(fondo);
+r = global.window.open('/visor/documento.pdf');
+comprobar('ventana del mismo sitio tras un clic cualquiera, permitida', aperturasReales === 1);
+gesto(fondo);
+r = global.window.open('https://cdn.sitio-pirata.example/x');
+comprobar('subdominio del mismo sitio tambien cuenta como mismo sitio', aperturasReales === 2);
+
+// 21d. Mismo sitio pero sin gesto ninguno: no.
+reloj2 += 60000;
+aperturasReales = 0;
+r = global.window.open('/sola');
+comprobar('ventana del mismo sitio SIN gesto, bloqueada', aperturasReales === 0);
+
+// 21e. Y el clic en el fondo sigue sin autorizar ventanas a OTRO sitio.
+gesto(fondo);
+r = global.window.open('https://scam.example/z');
+comprobar('clic en el fondo no autoriza ventana a otro sitio', aperturasReales === 0);
 Date.now = reloj;
 
 // 22. Con el guard apagado no se estorba a nadie.

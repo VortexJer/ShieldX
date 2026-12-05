@@ -135,15 +135,28 @@ let lastUserGesture = 0;   // sin throttle: lo usan las guardias anti-falso-posi
 // mataba start() justo antes de crear el observer — el CSS entraba y el barrido
 // no arrancaba nunca.
 let cookieSettingsUntil = 0;
+// Limpieza de restos: hasta cuándo se siguen buscando velos y bloqueos de
+// scroll tras haber quitado un banner o un muro, y qué se tocó para deshacerlo.
+let limpiezaHasta = 0;
+let huerfanasDesde = 0;          // tras 'load': se miran bloqueos sin dueño
+const restosVecinos = new Set(); // padres de lo ocultado: ahí suele estar el velo
+const cambiosPagina = [];        // [el, prop, valorPrevio, prioridadPrevia] | [el, 'inert']
+const modoSinAnuncios = [];      // [el, 'attr'|'class', nombre]
+const hojasVistas = new WeakSet();
+let reglasMiradas = 0;
 
 function recentGesture(ms) { return Date.now() - lastUserGesture < ms; }
 
-function noteGesture() {
+// Cada clic se avisa (son pocos); el teclado, como mucho uno cada 250 ms.
+// Con tope en los clics, el segundo clic rápido no llegaba y la pestaña
+// rezagada creía que no la habías tocado. Va el instante del EVENTO, no el de
+// llegada: el service worker lo compara con cuándo se abrió otra pestaña.
+function noteGesture(tipo) {
   const now = Date.now();
-  if (now - lastGestureSent < 1000) return;   // un aviso por segundo basta
+  if (tipo !== 'pointerdown' && now - lastGestureSent < 250) return;
   lastGestureSent = now;
   try {
-    chrome.runtime.sendMessage({ type: 'GESTURE' }, () => void chrome.runtime.lastError);
+    chrome.runtime.sendMessage({ type: 'GESTURE', t: now }, () => void chrome.runtime.lastError);
   } catch (_) {}
 }
 
@@ -156,19 +169,21 @@ for (const type of ['pointerdown', 'keydown']) {
     // composedPath()[0] atraviesa el shadow DOM; e.target se queda en el host.
     const objetivo = (typeof e.composedPath === 'function' && e.composedPath()[0]) || e.target;
     if (objetivo && clickWantsCookieUI(objetivo)) restoreCookieUI();
-    noteGesture();
+    noteGesture(type);
   }, true);
 }
 
 window.addEventListener('__shieldx_guard_block', () => {
   killOverlays(true);   // el que intentó abrir la ventana suele ser un overlay
+  let d = {};
   try {
-    const d = JSON.parse(document.documentElement.getAttribute('data-sx-bloqueo') || '{}');
+    d = JSON.parse(document.documentElement.getAttribute('data-sx-bloqueo') || '{}');
     document.documentElement.removeAttribute('data-sx-bloqueo');
     sxGlobo(d.kind || 'popup', d.url || '');
   } catch (_) {}
   try {
-    chrome.runtime.sendMessage({ type: 'GUARD_BLOCKED' }, () => void chrome.runtime.lastError);
+    chrome.runtime.sendMessage({ type: 'GUARD_BLOCKED', kind: String(d.kind || 'popup'),
+      url: String(d.url || '').slice(0, 300) }, () => void chrome.runtime.lastError);
   } catch (_) {}
 });
 
@@ -529,6 +544,7 @@ function sweep() {
     for (const el of document.querySelectorAll(strongQuery)) {
       if (el.hasAttribute('data-sx')) continue;
       hide(el);
+      if (domReady) paso(() => plegarCajas(el));
       removed++;
     }
   }
@@ -538,7 +554,7 @@ function sweep() {
   if (domReady && weakQuery) {
     for (const el of document.querySelectorAll(weakQuery)) {
       if (el.hasAttribute('data-sx')) continue;
-      if (isSafeToHide(el)) { hide(el); removed++; }
+      if (isSafeToHide(el)) { hide(el); paso(() => plegarCajas(el)); removed++; }
       else el.setAttribute('data-sx', '0');
     }
   }
@@ -712,6 +728,7 @@ function killAntiAdblock() {
 
     if (backdrop) hide(backdrop);
     hide(el);
+    marcarLimpieza(backdrop || el);
     unlockScroll();
     n++;
   }
@@ -729,6 +746,27 @@ function baseDomain(h) {
   return String(h || '').toLowerCase().replace(/^www\./, '').split('.').slice(-2).join('.');
 }
 
+// Páginas cuyo ÚNICO trabajo es mandarte a otro sitio: google.com/url, los
+// rastreadores de clics de los correos, l.facebook.com, out.reddit.com, t.co…
+// Al abrir un enlace desde fuera (otra app, el correo, un resultado copiado)
+// llegas a ellas, y quitarles el refresh te dejaba atascado en una página en
+// blanco. Se reconocen por el refresh inmediato y por no tener contenido, o
+// por la ruta típica de redirector. Lo que se sigue quitando es el refresh
+// con retardo metido en una página con contenido: el anuncio que te arrastra
+// a otra web mientras lees.
+const RUTA_REDIRECTORA_RE =
+  /^\/(url|redirect|redir|out|outbound|go|goto|away|exit|external|link|links|l\.php|r|click|track|trk|ls\/click|safelink|leaving)(\/|$|\?|\.)/i;
+
+function esPaginaRedirectora(content) {
+  const retardo = parseFloat(String(content).split(/[;,]/)[0]) || 0;
+  if (retardo > 5) return false;
+  if (RUTA_REDIRECTORA_RE.test(location.pathname)) return true;
+  if (/[?&](url|u|q|dest|destination|target|to|redirect|redirect_uri|link)=https?/i.test(location.search)) return true;
+  // Sin cuerpo cargado todavía (document_start) o casi vacío: una pasarela.
+  const texto = document.body ? (document.body.textContent || '').trim() : '';
+  return retardo <= 1 && texto.length < 600;
+}
+
 function stripMetaRefresh() {
   if (!isActive()) return;
   let nodes;
@@ -743,6 +781,7 @@ function stripMetaRefresh() {
       const dest = new URL(match[1].trim(), location.href);
       if (dest.protocol !== 'http:' && dest.protocol !== 'https:') continue;
       if (baseDomain(dest.hostname) === baseDomain(location.hostname)) continue;
+      if (esPaginaRedirectora(c)) continue;
       m.setAttribute('data-sx', '1');
       m.remove();
       report(1);
@@ -802,6 +841,8 @@ function runPasses() {
   paso(stripMetaRefresh);
   paso(skipCookies);
   paso(killAntiAdblock);
+  paso(limpiarBarreras);
+  paso(activarModoSinAnuncios);
   if (domReady) paso(killOverlays);
 }
 
@@ -845,6 +886,8 @@ function stop() {
   started = false;
   if (observer) { observer.disconnect(); observer = null; }
   removeCSS();
+  deshacerBarreras();
+  desactivarModoSinAnuncios();
   restoreAll();   // pausar ahora devuelve la página a su estado original
 }
 
@@ -859,6 +902,10 @@ window.addEventListener('load', () => {
   setTimeout(schedule, 400);
   setTimeout(schedule, 1500);
   setTimeout(schedule, 3500);
+  // Bloqueos sin dueño (scroll o clics muertos sin nada a la vista): una sola
+  // revisión, cuando el CMP ya ha tenido tiempo de aparecer y desaparecer.
+  huerfanasDesde = Date.now() + 4000;
+  setTimeout(schedule, 4100);
 });
 
 // ── Banners de cookies ───────────────────────────────────────────────────────
@@ -941,8 +988,10 @@ function unlockScroll() {
   for (const el of [document.documentElement, document.body]) {
     if (!el) continue;
     try {
-      if (getComputedStyle(el).overflow === 'hidden') {
-        el.style.setProperty('overflow', 'visible', 'important');
+      const s = getComputedStyle(el);
+      const oy = s.overflowY || s.overflow;
+      if (oy === 'hidden' || oy === 'clip') {
+        guardarYPoner(el, 'overflow-y', el === document.body ? 'visible' : 'auto');
       }
     } catch (_) {}
   }
@@ -959,6 +1008,7 @@ function handleCookieContainer(node) {
   top.setAttribute('data-sx-cookie', '1');   // para poder restaurarlo a petición
   hide(top);
   hide(node);
+  marcarLimpieza(top);
   unlockScroll();
   reportCookie();
   return true;
@@ -1075,6 +1125,466 @@ function reportCookie() {
   try {
     chrome.runtime.sendMessage({ type: 'COOKIE_BLOCKED' }, () => void chrome.runtime.lastError);
   } catch (_) {}
+}
+
+// ── Restos que dejan los banners y los muros ─────────────────────────────────
+// Ocultar el banner no basta: muchos CMP ponen el velo oscuro como HERMANO del
+// banner (OneTrust .onetrust-pc-dark-filter, Cookiebot ...BodyUnderlay,
+// CookieYes .cky-overlay, Funding Choices .fc-dialog-overlay, consentmanager
+// #cmpbox2, TrustArc .truste_overlay, Bootstrap .modal-backdrop) y además
+// bloquean la página por su cuenta: overflow-y:hidden en html/body, body fijo
+// con top negativo, pointer-events:none, inert en la app o un blur encima.
+// Resultado: no hay banner pero no se puede hacer nada. Se limpia durante unos
+// segundos después de cada banner/muro quitado, porque el CMP suele volver a
+// poner su clase en <body> un instante después.
+
+const VELOS_CONOCIDOS = [
+  '.onetrust-pc-dark-filter', '#CybotCookiebotDialogBodyUnderlay', '.cky-overlay',
+  '.cmplz-soft-cookiewall', '#cmpbox2', '.truste_overlay', '.truste_box_overlay',
+  '.fc-dialog-overlay', '.didomi-popup-backdrop', '[id^="sp_message_container_"]',
+  '.sp_veil', '.cookie-overlay', '.cookies-overlay', '.cookie-backdrop',
+  '.consent-overlay', '.cmp-overlay', '.cmp-backdrop', '.gdpr-overlay',
+  '.cc-overlay', '.qc-cmp2-backdrop', '.osano-cm-window__overlay',
+].join(',');
+
+const LIMPIEZA_MS = 10000;
+
+function marcarLimpieza(nodo) {
+  limpiezaHasta = Date.now() + LIMPIEZA_MS;
+  try { if (nodo && nodo.parentElement) restosVecinos.add(nodo.parentElement); } catch (_) {}
+}
+
+function tieneContenidoVisible(el) {
+  try {
+    for (const x of el.querySelectorAll('*')) {
+      if (x.closest('[data-sx="1"]')) continue;
+      if (!isVisible(x)) continue;
+      if (/^(IMG|VIDEO|IFRAME|CANVAS|SVG|INPUT|BUTTON|SELECT|TEXTAREA|A)$/i.test(x.tagName)) return true;
+      // Texto propio (no heredado de hijos) visible.
+      for (const t of x.childNodes) {
+        if (t.nodeType === 3 && t.textContent.trim().length > 1) return true;
+      }
+    }
+  } catch (_) { return true; }   // ante la duda, es un modal de verdad
+  return false;
+}
+
+// ¿Queda en pantalla un modal que alguien quiere ver? Entonces su velo y su
+// bloqueo de scroll son legítimos y no se tocan.
+function hayModalVisible() {
+  let nodos;
+  try {
+    nodos = document.querySelectorAll(
+      'dialog[open],[aria-modal="true"],[role="dialog"],[role="alertdialog"]');
+  } catch (_) { return false; }
+  for (const d of nodos) {
+    if (d.getAttribute('data-sx') === '1' || d.getAttribute('data-sx-cookie') === '1') continue;
+    if (!isVisible(d)) continue;
+    let r;
+    try { r = d.getBoundingClientRect(); } catch (_) { continue; }
+    if (r.width < 40 || r.height < 40) continue;   // popovers vacíos y similares
+    try { if (getComputedStyle(d).visibility === 'hidden') continue; } catch (_) {}
+    // Un "diálogo" sin nada visible dentro es la cáscara de un CMP ya oculto
+    // (Sourcepoint pone role=dialog + aria-modal en su contenedor), no un
+    // modal que alguien esté mirando.
+    if (!tieneContenidoVisible(d)) continue;
+    return true;
+  }
+  return false;
+}
+
+// Un velo: fijo, a pantalla (casi) completa, sin contenido propio. O tiñe la
+// página (fondo semitransparente, blur) o se come los clics.
+function esVelo(el) {
+  if (!el || el.nodeType !== 1) return false;
+  if (el === document.body || el === document.documentElement) return false;
+  if (el.getAttribute('data-sx') === '1') return false;
+  if (el.getAttribute('data-sx-cookie') === '0') return false;   // lo abrió el usuario
+  if ((el.textContent || '').trim().length > 3) return false;
+  try {
+    for (const x of el.querySelectorAll('img,video,canvas,iframe,svg,input,button,a[href],object,embed')) {
+      if (!x.closest('[data-sx="1"]') && isVisible(x)) return false;
+    }
+  } catch (_) { return false; }
+  let s, r;
+  try { s = getComputedStyle(el); r = el.getBoundingClientRect(); } catch (_) { return false; }
+  if (s.position !== 'fixed' && s.position !== 'absolute') return false;
+  if (s.display === 'none' || s.visibility === 'hidden' || s.opacity === '0') return false;
+  const vw = window.innerWidth || 1, vh = window.innerHeight || 1;
+  if (r.width < vw * 0.9 || r.height < vh * 0.85) return false;
+  // Encima del contenido: un fondo decorativo fijo (degradado a z-index -1)
+  // también es "fijo, a pantalla completa y sin texto", y es de la web.
+  const z = parseInt(s.zIndex, 10);
+  if (!(z > 0)) return false;
+  if (s.pointerEvents !== 'none') return true;   // se come los clics
+  // Sin comerse clics, solo cuenta si oscurece o emborrona de verdad. Una
+  // textura "grain" (background-image con pointer-events:none) es diseño.
+  const m = /rgba?\(([^)]+)\)/.exec(s.backgroundColor || '');
+  const alfa = m ? (m[1].split(',')[3] !== undefined ? parseFloat(m[1].split(',')[3]) : 1) : 0;
+  return alfa >= 0.15 || (!!s.backdropFilter && s.backdropFilter !== 'none');
+}
+
+function guardarYPoner(el, prop, valor) {
+  let v = '', prio = '';
+  try { v = el.style.getPropertyValue(prop); prio = el.style.getPropertyPriority(prop); } catch (_) {}
+  cambiosPagina.push([el, prop, v, prio]);
+  try { el.style.setProperty(prop, valor, 'important'); } catch (_) {}
+}
+
+// Devuelve el scroll y los clics a la página. Devuelve true si tocó algo.
+// Clases que los CMP y los muros ponen en <html>/<body> para congelar la
+// página (Sourcepoint .sp-message-open fija el body; Didomi, Quantcast,
+// OneTrust, Bootstrap .modal-open…). Quitarlas es mejor que pelear con sus
+// estilos: la página vuelve EXACTAMENTE a como la diseñó la web.
+const CLASE_BLOQUEO_RE = new RegExp('^(?:' + [
+  'sp-message-open', 'didomi-popup-open', 'qc-cmp2?-ui-showing', 'ot-overflow-hidden',
+  'cmplz-[\\w-]*(?:open|show|lock|wall)[\\w-]*', 'cky-[\\w-]*(?:open|show|lock|modal)[\\w-]*',
+  '[\\w-]*cookie[\\w-]*(?:open|opened|show|shown|visible|active|lock|locked|modal|overlay|wall|banner)[\\w-]*',
+  '[\\w-]*consent[\\w-]*(?:open|show|shown|visible|active|lock|locked|modal|overlay|wall)[\\w-]*',
+  'cmp-?(?:open|shown|visible|active|lock|locked)', 'gdpr-[\\w-]*(?:open|show|lock)[\\w-]*',
+  'fc-[\\w-]*(?:open|lock|consent)[\\w-]*', 'modal-open', 'no-?scroll', 'noscroll',
+  'scroll-?lock(?:ed)?', 'lock-?scroll', 'overflow-?hidden', 'is-?locked', 'has-?modal',
+  '[\\w-]*adblock[\\w-]*(?:open|show|wall|detected)[\\w-]*',
+].join('|') + ')$', 'i');
+
+function quitarClasesDeBloqueo() {
+  let tocado = false;
+  for (const el of [document.documentElement, document.body]) {
+    if (!el) continue;
+    for (const c of [...el.classList]) {
+      if (!CLASE_BLOQUEO_RE.test(c)) continue;
+      el.classList.remove(c);
+      cambiosPagina.push([el, 'clase', c]);
+      tocado = true;
+    }
+  }
+  return tocado;
+}
+
+// ¿Hay página debajo que leer? Un juego o una app a pantalla completa tiene
+// el body a 100vh con overflow:hidden POR DISEÑO: eso no se toca.
+function hayPaginaDebajo() {
+  const vh = window.innerHeight || 1;
+  let alto = 0;
+  try {
+    alto = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight,
+                    document.body.getBoundingClientRect().height);
+  } catch (_) {}
+  return alto > vh * 1.3;
+}
+
+function desbloquearPagina() {
+  let tocado = quitarClasesDeBloqueo();
+  const raices = [document.documentElement, document.body].filter(Boolean);
+  const debajo = hayPaginaDebajo();
+  for (const el of raices) {
+    let s;
+    try { s = getComputedStyle(el); } catch (_) { continue; }
+    if (debajo && (s.overflowY === 'hidden' || s.overflowY === 'clip')) {
+      guardarYPoner(el, 'overflow-y', el === document.body ? 'visible' : 'auto');
+      tocado = true;
+    }
+    if (s.pointerEvents === 'none') { guardarYPoner(el, 'pointer-events', 'auto'); tocado = true; }
+    // El truco del body fijo: position:fixed + top:-<scroll> para "congelar"
+    // la página. Se suelta y se devuelve al punto donde estaba.
+    if (debajo && el === document.body && s.position === 'fixed') {
+      const top = parseFloat(s.top) || 0;
+      guardarYPoner(el, 'position', 'static');
+      guardarYPoner(el, 'top', 'auto');
+      try { if (top < 0) window.scrollTo(0, -top); } catch (_) {}
+      tocado = true;
+    }
+  }
+  // inert y blur sobre la app: los hijos directos de <body> y los contenedores
+  // de aplicación habituales.
+  let cajas = [];
+  try {
+    cajas = [...(document.body ? document.body.children : []),
+             ...document.querySelectorAll('main,#app,#root,#__next,#__nuxt,#page,#wrapper,.site,.page')];
+  } catch (_) {}
+  for (const el of cajas) {
+    if (el.getAttribute && el.getAttribute('data-sx') === '1') continue;
+    try {
+      if (el.hasAttribute('inert')) {
+        cambiosPagina.push([el, 'inert']);
+        el.removeAttribute('inert');
+        tocado = true;
+      }
+      const s = getComputedStyle(el);
+      if (/blur\(/.test(s.filter || '')) { guardarYPoner(el, 'filter', 'none'); tocado = true; }
+      if (s.pointerEvents === 'none' && el.children.length > 0 &&
+          (el.textContent || '').trim().length > 200) {
+        guardarYPoner(el, 'pointer-events', 'auto');
+        tocado = true;
+      }
+    } catch (_) {}
+  }
+  return tocado;
+}
+
+function ocultarVelo(el) {
+  el.setAttribute('data-sx-cookie', '1');   // se restaura junto al banner si el usuario lo pide
+  hide(el);
+}
+
+// Busca velos: los conocidos, los hermanos de lo que se ocultó, los hijos de
+// <body> y lo que haya bajo el centro de la pantalla.
+function quitarVelos(soloConocidosYCentro) {
+  let n = 0;
+  try {
+    for (const el of document.querySelectorAll(VELOS_CONOCIDOS)) {
+      if (el.hasAttribute('data-sx-cookie') || !isVisible(el)) continue;
+      // Un contenedor conocido con un CMP vivo dentro (iframe visible) no es
+      // un resto: lo decide skipCookies.
+      if ((el.textContent || '').trim().length > 3) continue;
+      const ifr = el.querySelector && el.querySelector('iframe');
+      if (ifr && ifr.getAttribute('data-sx') !== '1' && isVisible(ifr)) continue;
+      ocultarVelo(el); n++;
+    }
+  } catch (_) {}
+
+  // Cualquier capa vacía con nombre de cookies/consentimiento: el
+  // #iam-cookie-control-modal-backdrop de sede.madrid.es, el #cmpbox2…
+  try {
+    for (const el of document.querySelectorAll(COOKIE_HINT_QUERY)) {
+      if (el.hasAttribute('data-sx-cookie')) continue;
+      if (esVelo(el)) { ocultarVelo(el); n++; }
+    }
+  } catch (_) {}
+
+  const candidatos = new Set();
+  try {
+    const vw = window.innerWidth || 1, vh = window.innerHeight || 1;
+    for (const el of document.elementsFromPoint(Math.round(vw / 2), Math.round(vh / 2))) {
+      if (el === document.body || el === document.documentElement) break;
+      candidatos.add(el);
+    }
+  } catch (_) {}
+  if (!soloConocidosYCentro) {
+    try { for (const el of document.body.children) candidatos.add(el); } catch (_) {}
+    for (const p of restosVecinos) {
+      try { for (const el of p.children) candidatos.add(el); } catch (_) {}
+    }
+  }
+  for (const el of candidatos) {
+    if (el.hasAttribute && el.hasAttribute('data-sx-cookie')) continue;
+    if (esVelo(el)) { ocultarVelo(el); n++; }
+  }
+  return n;
+}
+
+function limpiarBarreras() {
+  if (!isActive() || !IS_TOP_FRAME || !document.body) return;
+  if (esMuroDeConsentimiento()) return;
+  // Lo que el usuario acaba de abrir es suyo, y tampoco mientras mira los
+  // ajustes de cookies que pidió.
+  if (recentGesture(1500) || Date.now() < cookieSettingsUntil) return;
+
+  const enVentana = Date.now() < limpiezaHasta;
+  // Fuera de la ventana solo se miran bloqueos SIN DUEÑO, y solo un rato
+  // después de cargar: página bloqueada, nada a la vista que lo justifique.
+  const huerfanas = !enVentana && huerfanasDesde && Date.now() >= huerfanasDesde &&
+                    !recentGesture(4000);
+  if (!enVentana && !huerfanas) return;
+  if (hayModalVisible()) return;
+
+  let n = 0;
+  if (enVentana) {
+    n += quitarVelos(false);
+    if (desbloquearPagina()) n++;
+  } else {
+    // Huérfanas: con el listón más alto. El scroll solo se devuelve si hay
+    // página de verdad debajo (una app a pantalla completa con su propio
+    // scroll interno tiene el body a 100vh y no entra aquí).
+    const velos = quitarVelos(true);
+    n += velos;
+    let bloqueado = false;
+    try {
+      for (const el of [document.documentElement, document.body]) {
+        const s = getComputedStyle(el);
+        if (s.overflowY === 'hidden' || s.overflowY === 'clip' || s.pointerEvents === 'none' ||
+            (el === document.body && s.position === 'fixed')) bloqueado = true;
+      }
+    } catch (_) {}
+    if (bloqueado && (hayPaginaDebajo() || velos > 0) && desbloquearPagina()) n++;
+    huerfanasDesde = 0;   // una sola revisión por carga: no pelear con la web
+  }
+  if (n > 0) report(n);
+}
+
+function deshacerBarreras() {
+  while (cambiosPagina.length) {
+    const c = cambiosPagina.pop();
+    try {
+      if (c[1] === 'inert') { c[0].setAttribute('inert', ''); continue; }
+      if (c[1] === 'clase') { c[0].classList.add(c[2]); continue; }
+      const [el, prop, v, prio] = c;
+      el.style.removeProperty(prop);
+      if (v) el.style.setProperty(prop, v, prio);
+    } catch (_) {}
+  }
+  restosVecinos.clear();
+}
+
+// ── Modo "sin anuncios" de la propia web ─────────────────────────────────────
+// Muchas webs maquetan alrededor del anuncio: marco estrecho, fondo gris a los
+// lados y 90–250 px reservados arriba para el "skin" o "takeover". Quitado el
+// anuncio, queda el hueco gris. Pero esas mismas webs suelen traer en su CSS
+// la maqueta para usuarios sin publicidad, colgada de un atributo o clase en
+// <html>/<body>: `html:not([data-ad-free]) .Shell {width:1136px}` (Wuolah),
+// `body.no-ads`, `html.adfree`… Se lee el CSS de la página y se activa ese
+// modo. Es SU diseño sin anuncios, no un parche nuestro.
+const SIN_ANUNCIOS_RE =
+  /(?:^|[-_])(?:ads?[-_]?(?:free|less|off|disabled|none|hidden|blocked)|no[-_]?ads?|noads|without[-_]?ads?|hide[-_]?ads?|sin[-_]?publi(?:cidad)?)(?:$|[-_])/i;
+const RAIZ_TOKEN_RE =
+  /(?:^|[\s,>~+(])(html|body|:root)((?:\[[^\]]+\]|\.[\w-]+|#[\w-]+|:not\([^)]*\))*)/gi;
+const TOKEN_RE = /\[\s*([\w-]+)\s*(?:[~|^$*]?=\s*(?:"([^"]*)"|'([^']*)'|([^\]\s]*)))?\s*\]|\.([\w-]+)/g;
+
+function tokenSinAnuncios(raiz, cola, encontrados) {
+  TOKEN_RE.lastIndex = 0;
+  let m;
+  while ((m = TOKEN_RE.exec(cola))) {
+    if (m[5]) {
+      if (SIN_ANUNCIOS_RE.test(m[5])) encontrados.push([raiz, 'class', m[5]]);
+    } else {
+      const nombre = m[1];
+      const valor = m[2] != null ? m[2] : m[3] != null ? m[3] : m[4] != null ? m[4] : '';
+      // [data-ads="false"] sería justo lo contrario; ni se intenta adivinar.
+      if (/^(false|0|no|off)$/i.test(valor)) continue;
+      if (SIN_ANUNCIOS_RE.test(nombre) || (/(?:^|[-_])ads?(?:$|[-_])/i.test(nombre) &&
+          /^(off|none|disabled|hidden|free|false)$/i.test(valor))) {
+        encontrados.push([raiz, 'attr', nombre, valor]);
+      }
+    }
+  }
+}
+
+// Lo contrario: la web marca <html class="has-ads has-ad-rails"> y su CSS
+// reserva las franjas. Quitando la marca, la maqueta es la de sin anuncios.
+const CON_ANUNCIOS_RE =
+  /^(?:has-?ads?|has-?ad-[\w-]+|ads?-?(?:enabled|active|on|loaded|visible|shown|rails?|layout)|with-?ads?|show-?ads?)$/i;
+
+function tokenConAnuncios(raiz, cola, encontrados) {
+  const positiva = cola.replace(/:not\([^)]*\)/g, '');
+  const re = /\.([\w-]+)/g;
+  let m;
+  while ((m = re.exec(positiva))) {
+    if (CON_ANUNCIOS_RE.test(m[1])) encontrados.push([raiz, 'quitar', m[1]]);
+  }
+}
+
+function buscarModoSinAnuncios(reglas, encontrados) {
+  for (const r of reglas) {
+    if (++reglasMiradas > 40000) return;   // tope de coste por página
+    if (r.cssRules && !r.selectorText) { buscarModoSinAnuncios(r.cssRules, encontrados); continue; }
+    const sel = r.selectorText;
+    if (!sel || !/ad|publi/i.test(sel)) continue;
+    RAIZ_TOKEN_RE.lastIndex = 0;
+    let m;
+    while ((m = RAIZ_TOKEN_RE.exec(sel))) {
+      if (!m[2]) continue;
+      tokenSinAnuncios(m[1].toLowerCase(), m[2], encontrados);
+      tokenConAnuncios(m[1].toLowerCase(), m[2], encontrados);
+    }
+  }
+}
+
+const modosDetectados = [];
+
+function activarModoSinAnuncios() {
+  if (!isActive() || !IS_TOP_FRAME || !domReady) return;
+  // Hojas nuevas (las SPA cargan CSS por ruta): solo se leen una vez cada una.
+  if (reglasMiradas <= 40000) {
+    let hojas = [];
+    try { hojas = document.styleSheets; } catch (_) {}
+    for (const h of hojas) {
+      if (hojasVistas.has(h)) continue;
+      let reglas;
+      try { reglas = h.cssRules; } catch (_) { hojasVistas.add(h); continue; }   // hoja de otro origen
+      if (!reglas) continue;   // aún cargando: se mira en la siguiente pasada
+      hojasVistas.add(h);
+      const encontrados = [];
+      try { buscarModoSinAnuncios(reglas, encontrados); } catch (_) {}
+      for (const e of encontrados) {
+        if (!modosDetectados.some(d => d[0] === e[0] && d[1] === e[1] && d[2] === e[2])) {
+          modosDetectados.push(e);
+        }
+      }
+    }
+  }
+  // Se re-aplica en cada pasada: React/Next reescriben <html> al hidratar.
+  let n = 0;
+  for (const [raiz, tipo, nombre, valor] of modosDetectados) {
+    const el = raiz === 'body' ? document.body : document.documentElement;
+    if (!el) continue;
+    try {
+      if (tipo === 'quitar') {
+        if (!el.classList.contains(nombre)) continue;
+        el.classList.remove(nombre);
+      } else if (tipo === 'class') {
+        if (el.classList.contains(nombre)) continue;
+        el.classList.add(nombre);
+      } else {
+        if (el.hasAttribute(nombre)) continue;
+        el.setAttribute(nombre, valor || '');
+      }
+      if (!modoSinAnuncios.some(x => x[0] === el && x[1] === tipo && x[2] === nombre)) {
+        modoSinAnuncios.push([el, tipo, nombre]);
+        n++;
+      }
+    } catch (_) {}
+  }
+  if (n > 0) report(n);
+}
+
+function desactivarModoSinAnuncios() {
+  for (const [el, tipo, nombre] of modoSinAnuncios) {
+    try {
+      if (tipo === 'quitar') el.classList.add(nombre);
+      else if (tipo === 'class') el.classList.remove(nombre);
+      else el.removeAttribute(nombre);
+    }
+    catch (_) {}
+  }
+  modoSinAnuncios.length = 0;
+}
+
+// ── Contenedores de anuncio que se quedan vacíos ─────────────────────────────
+// Oculto el anuncio, su caja (con min-height, fondo y la etiqueta
+// "Publicidad") sigue reservando el hueco. Se pliega si su nombre dice que es
+// de publicidad y ya no le queda nada visible dentro.
+const CAJA_ANUNCIO_RE =
+  /(?:^|[-_\s])(?:ad|ads|adv|advert\w*|adslot|adunit|adbox|adwrap\w*|banner\w*|billboard|leaderboard|skyscraper|sky|skin|takeover|megabanner|robapaginas|publi\w*|anuncio\w*|sponsor\w*|dfp|gpt|commercial)(?:$|[-_\s\d])/i;
+const ETIQUETA_ANUNCIO_RE = /^(publicidad|anuncio|advertisement|advertising|ad|ads|sponsored|patrocinado|werbung|publicité)$/i;
+
+function sinNadaVisible(el) {
+  for (const h of el.children) {
+    if (h.getAttribute('data-sx') === '1') continue;
+    if (h.tagName === 'SCRIPT' || h.tagName === 'STYLE' || h.tagName === 'NOSCRIPT') continue;
+    if (!isVisible(h)) continue;
+    const t = (h.textContent || '').trim();
+    if (t && !ETIQUETA_ANUNCIO_RE.test(t)) return false;
+    if (h.querySelector && h.querySelector('img,video,iframe,canvas,picture,svg,input,a[href]')) {
+      // ¿Algo visible ahí dentro que no hayamos ocultado ya?
+      for (const x of h.querySelectorAll('img,video,iframe,canvas,picture,svg,input,a[href]')) {
+        if (isVisible(x) && !x.closest('[data-sx="1"]')) return false;
+      }
+    }
+  }
+  return true;
+}
+
+function plegarCajas(oculto) {
+  let p = oculto.parentElement;
+  for (let i = 0; p && i < 3; i++, p = p.parentElement) {
+    if (p === document.body || p === document.documentElement || STRUCTURAL.has(p.tagName)) return;
+    if (p.hasAttribute('data-sx')) return;
+    const nombre = (p.id || '') + ' ' + (typeof p.className === 'string' ? p.className : '');
+    if (!CAJA_ANUNCIO_RE.test(nombre)) continue;   // envoltorio neutro: se sigue subiendo
+    if ((p.textContent || '').trim().length > 40) return;
+    if (!sinNadaVisible(p)) return;
+    hide(p);
+  }
 }
 
 // ── Selectores personales (picker) ───────────────────────────────────────────
@@ -1693,6 +2203,10 @@ function sxGlobo(kind, url) {
     ya.n++;
     ya.num.textContent = '×' + ya.n;
     if (destino) ya.sub.textContent = 'Hacia ' + destino;
+    try {
+      const abs = new URL(String(url || ''), location.href).href;
+      if (ya.estado && /^https?:/i.test(abs)) { ya.estado.url = abs; ya.estado.boton.title = abs.slice(0, 200); }
+    } catch (_) {}
     clearTimeout(ya.timer);
     ya.timer = setTimeout(() => sxQuitarGlobo(kind), 5000);
     return;
@@ -1711,6 +2225,21 @@ function sxGlobo(kind, url) {
   // Pestaña rezagada: la web cambió esta pestaña por otra mientras abría una
   // nueva. Se devolvió a donde estabas; si de verdad querías ir, un botón.
   let ir = null;
+  // Ventana, enlace o formulario parado: si era lo que querías, "Abrir" lo
+  // abre en una pestaña nueva desde ShieldX (sin opener: la web no la toca).
+  // Sin esto un falso positivo era un botón que "avisa pero no hace nada".
+  let absoluta = '';
+  try { absoluta = new URL(String(url || ''), location.href).href; } catch (_) {}
+  let estado = null;
+  if (kind !== 'tabunder' && /^https?:/i.test(absoluta)) {
+    estado = { url: absoluta, boton: null };
+    ir = dlBoton('Abrir', 'gir', () => {
+      sxQuitarGlobo(kind);
+      try { chrome.runtime.sendMessage({ type: 'POPUP_OPEN', url: estado.url }, () => void chrome.runtime.lastError); } catch (_) {}
+    });
+    ir.title = absoluta.slice(0, 200);
+    estado.boton = ir;
+  }
   if (kind === 'tabunder' && /^https?:/i.test(String(url || ''))) {
     ir = dlBoton('Ir igualmente', 'gir', () => {
       sxQuitarGlobo(kind);
@@ -1723,7 +2252,7 @@ function sxGlobo(kind, url) {
   el.append(cerrar);
   sxGloboZona.append(el);
   const espera = kind === 'tabunder' ? 9000 : 5000;   // da tiempo a leerlo al volver
-  const item = { el, n: 1, num, sub, timer: null };
+  const item = { el, n: 1, num, sub, timer: null, estado };
   sxGlobos.set(kind, item);
   // En segundo plano nadie lo ve: la cuenta atrás empieza al volver a la pestaña.
   const arrancar = () => { item.timer = setTimeout(() => sxQuitarGlobo(kind), espera); };

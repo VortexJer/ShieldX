@@ -73,13 +73,29 @@ comprobar('al recargar sale el globito con el destino bloqueado',
   aPestana.some(([id, m]) => id === 1 && m.type === 'SX_GLOBO' && m.kind === 'tabunder' && /estafa/.test(m.url)));
 comprobar('cuenta como redirección bloqueada', store.redirectsBlocked === 1);
 
-// 2. Dentro del mismo sitio también se bloquea: nadie cambia tu pestaña sin ti.
+// 2. Dentro del mismo sitio se deja ("gracias por descargar", paso 2 de un
+//    trámite…): el tab-under de verdad manda a OTRO sitio.
 actualizadas.length = 0;
 abre(1, 3);
 navega(1, 'https://www.descargas.example/gracias');
-comprobar('cambiar la pestaña al mismo sitio sin ti tambien se bloquea',
+disparar('chrome.webNavigation.onCommitted', { tabId: 1, frameId: 0, url: 'https://www.descargas.example/gracias' });
+comprobar('cambiar la pestaña dentro del mismo sitio no se bloquea', actualizadas.length === 0);
+
+// 2c. Pero si el mismo sitio era un trampolín (/out?u=…) que acaba en otro, sí.
+actualizadas.length = 0;
+abre(1, 12);
+navega(1, 'https://descargas.example/out?u=estafa');
+disparar('chrome.webNavigation.onCommitted', { tabId: 1, frameId: 0, url: 'https://estafa.example/tras-trampolin' });
+comprobar('trampolin del mismo sitio que termina en otra web: se devuelve',
   actualizadas.some(([id, u]) => id === 1 && u === urls[1]));
 carga(1);
+
+// 2d. Recargar la misma página no es cambiar de web.
+actualizadas.length = 0;
+abre(1, 13);
+navega(1, urls[1] + '#arriba');
+disparar('chrome.webNavigation.onCommitted', { tabId: 1, frameId: 0, url: urls[1] });
+comprobar('recargar la misma pagina no se toma por pestaña rezagada', actualizadas.length === 0);
 
 // 2b. Login con ventana: la ventana se cierra sola y la original continúa.
 actualizadas.length = 0;
@@ -97,6 +113,27 @@ const t0 = Date.now(); while (Date.now() - t0 < 350) {}   // el clic llega despu
 msg({ type: 'GESTURE' }, 1);
 navega(1, 'https://otra-web.example/');
 comprobar('con un clic tuyo después, la navegación es tuya', actualizadas.length === 0);
+
+// 3b. Ctrl+clic en un enlace y, enseguida (<300 ms), un clic normal en otro:
+//     el clic es posterior a la apertura, así que la navegación es tuya.
+disparar('chrome.webNavigation.onCommitted', { tabId: 1, frameId: 0, url: 'https://otra-web.example/' });
+actualizadas.length = 0;
+abre(1, 14);
+const t1 = Date.now(); while (Date.now() - t1 < 5) {}
+msg({ type: 'GESTURE', t: Date.now() }, 1);
+navega(1, 'https://otra-web.example/rapido');
+comprobar('clic rapido justo despues de abrir una pestaña: la navegacion es tuya',
+  actualizadas.length === 0);
+disparar('chrome.webNavigation.onCommitted', { tabId: 1, frameId: 0, url: 'https://otra-web.example/rapido' });
+
+// 3c. El clic que ABRIÓ la pestaña (anterior a la apertura) no autoriza.
+actualizadas.length = 0;
+msg({ type: 'GESTURE', t: Date.now() - 20 }, 1);
+abre(1, 15);
+navega(1, 'https://estafa.example/tras-clic');
+comprobar('el propio clic que abrio la pestaña no autoriza el cambio',
+  actualizadas.some(([id, u]) => id === 1 && u === urls[1]));
+carga(1);
 
 // 4. Una pestaña que no ha abierto nada navega libre.
 actualizadas.length = 0;

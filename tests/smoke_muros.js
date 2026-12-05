@@ -146,8 +146,8 @@ const pasada = async () => { observerCb([]); await dormir(400); };
   comprobar('un muro pequeño que bloquea el scroll tambien se retira',
     oculto(muroConScrollBloqueado));
   comprobar('y se devuelve el scroll a la pagina',
-    document.body.estilos.overflow === 'visible' ||
-    documentElement.estilos.overflow === 'visible');
+    document.body.estilos['overflow-y'] === 'visible' ||
+    documentElement.estilos['overflow-y'] === 'auto');
   estiloDe.get(document.body).overflow = 'visible';
 
   // ── 4. El backdrop del muro se va con el ──────────────────────────────────
