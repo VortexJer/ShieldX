@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>hijo de otro origen</title></head>
+<body style="font:13px system-ui;margin:4px">
+hijo (otro origen)
+<script>
+// Como el widget de cuentas: sin clic, envía un formulario a un iframe con
+// nombre que vive en la página de arriba.
+const padre = new URLSearchParams(location.search).get('padre') || 'http://localhost:8099';
+setTimeout(() => {
+  const f = document.createElement('form');
+  f.action = padre + '/ok.html';
+  f.target = 'destino3';
+  f.method = 'get';
+  const i = document.createElement('input'); i.type = 'hidden'; i.name = 'caso'; i.value = 'desde-otro-origen';
+  f.appendChild(i); document.body.appendChild(f); f.submit();
+}, 800);
+</script>
+</body></html>

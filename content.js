@@ -214,13 +214,16 @@ const STRONG_SELECTORS = [
   'iframe[src*="criteo"]', 'iframe[src*="//media.net"]', 'iframe[src*=".media.net/"]',
   'iframe[id*="google_ads"]',
   // Redes de contenido patrocinado
-  '[id*="taboola"]', '[class*="taboola"]', '.trc_rbox',
-  '[id*="outbrain"]', '[class*="outbrain"]', '.OUTBRAIN',
-  '[id*="criteo"]', '[class*="criteo"]',
-  '[id*="revcontent"]', '[class*="rc-widget"]',
+  '.trc_rbox',
   // Etiquetas accesibles explícitas
   'div[aria-label="Ads"]', 'div[aria-label="Anuncios"]',
   'div[aria-label="Sponsored"]', 'div[aria-label="Patrocinados"]',
+  // Widgets de recomendación pagada, por su nombre EXACTO. Las variantes por
+  // subcadena ([class*="taboola"]…) van a la lista con guarda: Le Figaro
+  // llama "comments-taboola" al bloque de comentarios de los lectores.
+  '.taboola', '[id^="taboola-"]', '.trc_related_container', '.trc_rbox_container',
+  '.OUTBRAIN', '.ob-widget', '[id^="outbrain_widget"]', '.criteo', '[id^="criteo_"]',
+  '.rc-widget', '[id^="rc-widget"]',
 ];
 
 // ── Selectores ambiguos: sólo tras pasar la guardia isSafeToHide() ───────────
@@ -228,6 +231,7 @@ const STRONG_SELECTORS = [
 // (direcciones, secciones de tienda, artículos), así que aquí no se ocultan a
 // ciegas y nunca se meten en la hoja de estilo.
 const WEAK_SELECTORS = [
+  '[id*="taboola"]', '[class*="taboola"]', '[id*="outbrain"]', '[class*="outbrain"]', '[id*="criteo"]', '[class*="criteo"]', '[id*="revcontent"]', '[class*="rc-widget"]',
   // Etiqueta de accesibilidad del hueco (Twitch, webs con buena a11y). Con
   // guarda: solo si dentro hay iframe, imagen o enlace.
   '[aria-label="Advertisement"]', '[aria-label="Advertising"]', '[aria-label="Publicidad"]',
@@ -439,6 +443,16 @@ function hideSponsoredResults() {
       if ((block.textContent || '').length > 4000) continue;
       if (block.querySelector('input,textarea,form')) continue;
       if (block.querySelectorAll('.MjjYud,.b_algo').length > 1) continue;
+      // Un anuncio de buscador lleva la etiqueta en la cabecera. Si delante
+      // hay texto de sobra, la etiqueta es de algo anidado (la tarjeta de
+      // producto dentro del resumen de IA de Bing mientras aún se escribe) y
+      // ocultar el bloque se llevaría la respuesta entera.
+      try {
+        const r = document.createRange();
+        r.setStart(block, 0);
+        r.setEndBefore(el);
+        if (normalizeText(r.toString()).length > 120) continue;
+      } catch (_) {}
 
       hide(block);
       n++;
@@ -489,6 +503,23 @@ function isSafeToHide(el) {
   // formato publicitario, o está vacío del todo.
   const tieneCarga = !!el.querySelector('img,iframe,picture,canvas,svg,a[href],ins');
   if (!tieneCarga && !tieneMedidaDeAnuncio(r) && texto.length > 25) return false;
+
+  // Autopromoción: con texto propio, todos sus enlaces a la propia web y nada
+  // servido de fuera (iframe, <ins>) es la web hablando de sí misma —la
+  // tarjeta regalo de Decathlon bajo .promo-banner—, no publicidad.
+  if (texto.length > 25 && !el.querySelector('iframe,ins,[data-ad-client],[data-google-query-id]')) {
+    let enlaces = [];
+    try { enlaces = el.querySelectorAll('a[href]'); } catch (_) {}
+    if (enlaces.length) {
+      let propios = true;
+      for (const a of enlaces) {
+        let h = '';
+        try { h = new URL(a.href, location.href).hostname; } catch (_) {}
+        if (!h || baseDomain(h) !== baseDomain(HOST)) { propios = false; break; }
+      }
+      if (propios) return false;
+    }
+  }
 
   return true;
 }
@@ -630,6 +661,7 @@ function sweep() {
   // las listas. Se reconocen por la forma, no por el dominio: medida estándar
   // de anuncio (IAB), dentro solo imagen/enlace y nada de texto propio.
   if (domReady) removed += iframesDeBanner();
+  if (ocultosPorVacio.size) revisarOcultosPorVacio();
 
   // Huecos reservados para un anuncio que nunca llegó (lo cortó la red): la
   // caja con su etiqueta "Advertisement" y su min-height sigue ahí, vacía.
@@ -1851,7 +1883,7 @@ function cajasDeAnuncioVacias() {
     if (textoVisible(el).length > 15) continue;          // como mucho la etiqueta "Publicidad"
     if (el.querySelector('input,textarea,select,button,video')) continue;
     if (!sinNadaVisible(el)) continue;
-    hide(el);
+    ocultarPorVacio(el);
     paso(() => plegarCajas(el));
     n++;
   }
@@ -1883,13 +1915,66 @@ function plegarCajasVacias() {
       try { alto = p.getBoundingClientRect().height; } catch (_) {}
       if (alto < 30) continue;             // el envoltorio de la etiqueta: se sigue subiendo
       if (!sinNadaVisible(p)) break;
-      hide(p);
+      ocultarPorVacio(p);
       paso(() => plegarCajas(p));          // y el envoltorio que reservaba el hueco
       n++;
       break;
     }
   }
   return n;
+}
+
+// Lo que se ocultó por VACÍO (cajas plegadas, huecos con etiqueta, cajas con
+// nombre de anuncio) se vigila: si después la web mete contenido de verdad
+// —React hidratando los "relacionados" de HuffPost dentro del hueco que solo
+// tenía el anuncio—, se devuelve y no se vuelve a tocar. Un anuncio que llega
+// tarde (iframe, imagen) no tiene texto ni enlaces propios: sigue oculto.
+const ocultosPorVacio = new Set();
+function ocultarPorVacio(el) {
+  hide(el);
+  ocultosPorVacio.add(el);
+}
+function ganoContenido(el) {
+  let texto = 0, propios = 0;
+  try {
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
+      acceptNode: n => {
+        const pe = n.parentElement;
+        if (!pe || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(pe.tagName)) return 2;
+        const o = pe.closest('[data-sx="1"]');
+        return o && o !== el ? 2 : 1;
+      } });
+    while (w.nextNode()) { texto += w.currentNode.nodeValue.trim().length; if (texto > 80) return true; }
+    for (const a of el.querySelectorAll('a[href]')) {
+      const o = a.closest('[data-sx="1"]');
+      if (o && o !== el) continue;
+      let h = '';
+      try { h = new URL(a.href, location.href).hostname; } catch (_) {}
+      if (h && baseDomain(h) === baseDomain(HOST) && ++propios >= 2) return true;
+    }
+  } catch (_) {}
+  return false;
+}
+function revisarOcultosPorVacio() {
+  for (const el of ocultosPorVacio) {
+    if (!el.isConnected || el.getAttribute('data-sx') !== '1') { ocultosPorVacio.delete(el); continue; }
+    if (ganoContenido(el)) {
+      unhide(el);
+      el.setAttribute('data-sx', '0');   // contenido de la web: ya no se toca
+      ocultosPorVacio.delete(el);
+    }
+  }
+}
+
+function soloRestosDeAnuncio(p) {
+  for (const c of p.children) {
+    if (/^(SCRIPT|STYLE|NOSCRIPT|LINK|TEMPLATE)$/.test(c.tagName)) continue;
+    if (c.getAttribute('data-sx') === '1') continue;
+    let sub = 0;
+    try { sub = c.getElementsByTagName('*').length; } catch (_) { return false; }
+    if (sub > 2) return false;
+  }
+  return true;
 }
 
 function plegarCajas(oculto) {
@@ -1904,16 +1989,18 @@ function plegarCajas(oculto) {
     // ya solo queda el anuncio oculto más etiquetas, scripts o fondos vacíos,
     // existía para reservarle el hueco y se pliega con él. Con tamaño de
     // anuncio: una sección grande que aún no ha cargado no se toca.
-    let neutroVacio = false;
+    // Y solo si sus hijos son lo ya oculto, scripts, o piezas sueltas sin
+    // estructura (un fondo vacío, la etiqueta): una sección que aún no ha
+    // pintado su contenido perezoso también "no enseña nada", pero tiene un
+    // subárbol entero dentro (The Verge, verificado en el barrido headless).
     if (!nombreDeAnuncio(nombre) && !cifrado) {
       let r = null;
       try { r = p.getBoundingClientRect(); } catch (_) {}
-      neutroVacio = !!r && r.height <= 700 && r.width <= 1300;
-      if (!neutroVacio) continue;
+      if (!r || r.height > 700 || r.width > 1300 || !soloRestosDeAnuncio(p)) continue;
     }
     if (textoVisible(p).length > 40) return;
     if (!sinNadaVisible(p)) return;
-    hide(p);
+    ocultarPorVacio(p);
   }
 }
 

@@ -197,7 +197,9 @@
   function esMismaVentana(name) {
     const n = String(name == null ? '' : name).trim().toLowerCase();
     if (n === '_self' || n === '_top' || n === '_parent') return true;
-    try { return !!n && n === String(window.name || '').toLowerCase(); } catch (_) { return false; }
+    try { if (n && n === String(window.name || '').toLowerCase()) return true; } catch (_) {}
+    // window.open(url, 'nombreDeUnIframe') navega ese iframe: no abre ventana.
+    return marcoExistente(String(name == null ? '' : name).trim());
   }
 
   function report(kind, url) {
@@ -267,10 +269,43 @@
     } catch (_) {}
     return String(t).trim().toLowerCase();
   }
+  // ¿El nombre es el de un marco que YA existe? Un target con nombre no abre
+  // nada si ya hay un iframe con ese nombre: el formulario o el enlace se
+  // carga ahí. Así trabajan el selector de cuentas de Google (Gemini, Gmail:
+  // el widget sincroniza la sesión con formularios a un iframe), las subidas
+  // de ficheros "sin recargar", muchos inicios de sesión y el 3-D Secure de
+  // los pagos. Tratarlos como ventana nueva los rompía en silencio.
+  function marcoExistente(nombre) {
+    const n = String(nombre || '');
+    if (!n) return false;
+    try {
+      const esc = n.replace(/["\\]/g, '\\$&');
+      if (document.querySelector && document.querySelector('iframe[name="' + esc + '"],frame[name="' + esc + '"]')) return true;
+    } catch (_) {}
+    // Marcos con ese nombre más arriba en la jerarquía. Solo cuentan si este
+    // marco es del MISMO origen que la ventana donde está: es la regla del
+    // navegador para dejar que un marco cargue algo en otro. Si no, el
+    // navegador no lo encuentra y ABRE UNA VENTANA NUEVA (verificado con
+    // dev/fixture/marcos.html): un iframe de anuncio podría usar el nombre
+    // de un iframe ajeno para colar un pop-up.
+    const vistos = [];
+    try { vistos.push(window.parent, window.top); } catch (_) {}
+    for (const w of vistos) {
+      try {
+        if (!w || w === window) continue;
+        if (w.location.origin !== location.origin) continue;   // lanza si es de otro origen
+        const f = w[n];
+        if (f && f !== w && f.window === f) return true;
+      } catch (_) {}
+    }
+    try { const f = window[n]; if (f && f !== window && f.window === f) return true; } catch (_) {}
+    return false;
+  }
   function esVentanaNueva(t) {
     if (!t) return false;
     if (t === '_self' || t === '_top' || t === '_parent') return false;
     try { if (t === String(window.name || '').toLowerCase()) return false; } catch (_) {}
+    if (marcoExistente(t)) return false;
     return true;
   }
   function esDescargaLocal(a) {

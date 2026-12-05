@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>ShieldX — destinos con nombre</title></head>
+<body style="font:15px system-ui;padding:16px">
+<h1>Formularios y ventanas hacia un iframe con nombre</h1>
+<p>Patrón del selector de cuentas de Google: sin clic, un formulario (también
+desde un iframe de OTRO origen) se envía a un iframe con nombre de esta página.
+Nada de esto abre ventanas: ShieldX no debe bloquearlo.</p>
+<iframe name="destino" id="destino" src="about:blank" width="400" height="60"></iframe>
+<iframe name="destino2" id="destino2" src="about:blank" width="400" height="60"></iframe>
+<iframe name="destino3" id="destino3" src="about:blank" width="400" height="60"></iframe>
+<!-- Hijo de OTRO origen (127.0.0.1), como ogs.google.com dentro de gemini.google.com -->
+<iframe id="hijo" width="400" height="60"></iframe>
+<form id="f1" action="/ok.html" target="destino" method="get"><input type="hidden" name="caso" value="form-a-marco"></form>
+<pre id="out"></pre>
+<script>
+const res = {};
+const pinta = () => document.getElementById('out').textContent = JSON.stringify(res, null, 1);
+const leer = (id) => { try { return document.getElementById(id).contentWindow.location.search; } catch (_) { return 'cruzado'; } };
+// 1) form.submit() por script a un iframe con nombre, sin gesto
+setTimeout(() => document.getElementById('f1').submit(), 500);
+// 2) window.open hacia un iframe con nombre, sin gesto
+setTimeout(() => { const w = window.open('/ok.html?caso=open-a-marco', 'destino2'); res['open-a-marco devuelve'] = w ? 'ventana' : 'null'; }, 700);
+// 3) un iframe de otro origen envía un formulario a un iframe con nombre de esta página
+document.getElementById('hijo').src = 'http://127.0.0.1:' + location.port + '/marco-hijo.html?padre=' + encodeURIComponent(location.origin);
+// Controles: deben seguir BLOQUEADOS (pop-under clásico sin clic)
+setTimeout(() => {
+  const f = document.createElement('form'); f.action = 'http://127.0.0.1:' + location.port + '/ok.html'; f.target = '_blank';
+  const i = document.createElement('input'); i.type = 'hidden'; i.name = 'caso'; i.value = 'control-form-blank'; f.appendChild(i);
+  document.body.appendChild(f); f.submit();
+  const w = window.open('http://127.0.0.1:' + location.port + '/ok.html?caso=control-open', 'ventanaNueva');
+  res['control open devuelve'] = (w && !w.closed && w.location !== undefined && typeof w.focus === 'function') ? 'algo' : 'null';
+}, 900);
+setTimeout(() => {
+  res['form-a-marco'] = leer('destino');
+  res['open-a-marco'] = leer('destino2');
+  res['desde-otro-origen'] = leer('destino3');
+  pinta();
+}, 3000);
+window.resultados = () => res;
+</script>
+</body></html>
