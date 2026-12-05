@@ -3,3 +3,6 @@ _metadata/
 
 # Volcados de bash en Windows
 *.stackdump
+
+# Resultados del barrido headless
+dev/barrido/salida/
