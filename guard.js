@@ -19,6 +19,46 @@
     return document.documentElement.getAttribute('data-shieldx-guard') !== '0';
   }
 
+  // ── Webs que cifran su DOM ────────────────────────────────────────────────
+  // Algunas webs (Fandom, verificado 2026-12) sustituyen querySelectorAll,
+  // getAttribute, className, innerHTML… por versiones propias y guardan las
+  // clases e ids CIFRADOS en el DOM real: "adsbygoogle" es de verdad
+  // "gvtfammntvngc6owvuuvca". La página se entiende con su traductor; un
+  // bloqueador que mira el DOM real no casa ni un selector. Como este script
+  // vive en el mismo mundo que la página, puede preguntarle al traductor de la
+  // página: content.js deja sus selectores en un atributo, aquí se ejecutan con
+  // el querySelectorAll de la página y lo encontrado se marca con el
+  // setAttribute ORIGINAL (guardado antes de que la página lo cambie), para que
+  // content.js lo vea en el DOM real y lo trate con sus guardias de siempre.
+  let nativo = null;
+  try {
+    nativo = {
+      qsa: Document.prototype.querySelectorAll,
+      getAttr: Element.prototype.getAttribute,
+      setAttr: Element.prototype.setAttribute,
+      hasAttr: Element.prototype.hasAttribute,
+    };
+  } catch (_) {}
+  function domCifrado() {
+    try { return !!nativo && Document.prototype.querySelectorAll !== nativo.qsa; } catch (_) { return false; }
+  }
+  function marcarConTraductor() {
+    const raiz = document.documentElement;
+    if (!raiz || !domCifrado()) return;
+    try { nativo.setAttr.call(raiz, 'data-sx-cifrado', '1'); } catch (_) {}
+    for (const [atributo, valor] of [['data-sx-qs', 's'], ['data-sx-qw', 'w'], ['data-sx-qc', 'c']]) {
+      let q = null;
+      try { q = nativo.getAttr.call(raiz, atributo); } catch (_) {}
+      if (!q) continue;
+      let hallados = [];
+      try { hallados = document.querySelectorAll(q); } catch (_) { continue; }   // el de la página
+      for (const el of hallados) {
+        try { if (!nativo.hasAttr.call(el, 'data-sx-m')) nativo.setAttr.call(el, 'data-sx-m', valor); } catch (_) {}
+      }
+    }
+  }
+  window.addEventListener('__shieldx_traducir', marcarConTraductor);
+
   // ── Registro del último gesto real del usuario ────────────────────────────
   let lastGesture   = 0;
   let gestureTarget = null;

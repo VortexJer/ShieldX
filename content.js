@@ -138,6 +138,7 @@ let cookieSettingsUntil = 0;
 // Limpieza de restos: hasta cuándo se siguen buscando velos y bloqueos de
 // scroll tras haber quitado un banner o un muro, y qué se tocó para deshacerlo.
 let limpiezaHasta = 0;
+let cajasVaciasDesde = 0;     // tras 'load' + 3 s: huecos de anuncio que nunca se llenaron
 let huerfanasDesde = 0;          // tras 'load': se miran bloqueos sin dueño
 const restosVecinos = new Set(); // padres de lo ocultado: ahí suele estar el velo
 const cambiosPagina = [];        // [el, prop, valorPrevio, prioridadPrevia] | [el, 'inert']
@@ -539,6 +540,7 @@ function report(n) {
 function sweep() {
   if (!isActive()) return;
   let removed = 0;
+  traducirSelectores();
 
   if (strongQuery) {
     for (const el of document.querySelectorAll(strongQuery)) {
@@ -614,10 +616,53 @@ function sweep() {
   // de anuncio (IAB), dentro solo imagen/enlace y nada de texto propio.
   if (domReady) removed += iframesDeBanner();
 
+  // Huecos reservados para un anuncio que nunca llegó (lo cortó la red): la
+  // caja con su etiqueta "Advertisement" y su min-height sigue ahí, vacía.
+  if (cajasVaciasDesde && Date.now() >= cajasVaciasDesde) removed += plegarCajasVacias();
+
+  // Webs con el DOM cifrado: lo que el traductor de la página casó con
+  // nuestros selectores (lo marca guard.js, ver traducirSelectores).
+  removed += ocultarMarcadosPorTraductor();
+
   // Resultados patrocinados de buscadores (por etiqueta, no por clase)
   if (domReady) removed += hideSponsoredResults();
 
   if (removed > 0) report(removed);
+}
+
+// ── Webs que cifran las clases de su DOM ─────────────────────────────────────
+// Fandom (y quien use el mismo sistema) guarda en el DOM real "adsbygoogle"
+// como "gvtfammntvngc6owvuuvca" y parchea querySelectorAll para traducir. Los
+// selectores de aquí no casan con nada. guard.js, que vive en el mundo de la
+// página, detecta el parche y ejecuta nuestros selectores con el traductor de
+// la página; marca lo hallado con data-sx-m (s fuerte, w ambiguo, c cookies).
+let selectoresPublicados = false;
+function traducirSelectores() {
+  const raiz = document.documentElement;
+  if (!raiz) return;
+  try { window.dispatchEvent(new CustomEvent('__shieldx_traducir')); } catch (_) { return; }
+  if (raiz.getAttribute('data-sx-cifrado') !== '1' || selectoresPublicados) return;
+  // Solo en webs cifradas se dejan los selectores a la vista de la página.
+  selectoresPublicados = true;
+  try {
+    if (strongQuery) raiz.setAttribute('data-sx-qs', strongQuery);
+    if (weakQuery) raiz.setAttribute('data-sx-qw', weakQuery);
+    raiz.setAttribute('data-sx-qc', COOKIE_QUERY);
+    window.dispatchEvent(new CustomEvent('__shieldx_traducir'));
+  } catch (_) {}
+}
+
+function ocultarMarcadosPorTraductor() {
+  let n = 0;
+  let nodos;
+  try { nodos = document.querySelectorAll('[data-sx-m="s"]:not([data-sx]),[data-sx-m="w"]:not([data-sx])'); }
+  catch (_) { return 0; }
+  for (const el of nodos) {
+    if (el.getAttribute('data-sx-m') === 's' || (domReady && isSafeToHide(el))) {
+      hide(el); paso(() => plegarCajas(el)); n++;
+    } else if (domReady) el.setAttribute('data-sx', '0');
+  }
+  return n;
 }
 
 function iframesDeBanner() {
@@ -959,6 +1004,7 @@ window.addEventListener('load', () => {
   // revisión, cuando el CMP ya ha tenido tiempo de aparecer y desaparecer.
   huerfanasDesde = Date.now() + 4000;
   setTimeout(schedule, 4100);
+  cajasVaciasDesde = Date.now() + 3000;
 });
 
 // ── Banners de cookies ───────────────────────────────────────────────────────
@@ -1000,8 +1046,13 @@ const COOKIE_TEXT = /cookie|consent|gdpr|rgpd|privacidad|privacy/;
 // Y vocabulario de consentimiento. "Privacy" a secas no vale — cualquier modal
 // de login o de registro enlaza la política de privacidad, y con la regla laxa
 // esos modales desaparecían (verificado: era la causa de "me bloquea pop-ups").
+// Banners del estándar IAB TCF: muchos no dicen "cookies" en ningún sitio
+// (Fandom/OneTrust: "store and/or access information on a device", "our 900
+// partners", "legitimate interest"). Ese vocabulario es igual de inequívoco.
+const TCF_RE = /store and\/or access information|almacenar (?:y\/)?o acceder a (?:la )?informaci[oó]n|stocker et\/ou acc[eé]der|speichern und\/oder abrufen|legitimate interest|inter[eé]s leg[ií]timo|int[eé]r[eê]t l[eé]gitime|berechtigte[ns]? interesse|\d{2,4} (?:partners|socios|partenaires|partner)/;
 const DIALOG_COOKIE_RE = /\bcookies?\b|\bgdpr\b|\brgpd\b|consentimiento/;
 const DIALOG_ACTION_RE = /aceptar|acepto|accept|agree|consent|rechazar|reject|configurar|preferencias|preferences|manage/;
+const BOTON_CONSENTIR_RE = /\b(aceptar|acepto|accept|agree|allow|consent|rechazar|reject|deny|decline|accepter|refuser|akzeptieren|ablehnen|accetta|rifiuta)/;
 
 // Iframes de CMP (Sourcepoint, Quantcast, TrustArc…): el banner vive en un
 // iframe y desde el marco superior se oculta el iframe entero.
@@ -1140,7 +1191,7 @@ function skipCookies() {
   // 1) Contenedores conocidos e iframes de CMP
   const seen = new Set();
   try {
-    for (const n of document.querySelectorAll(COOKIE_QUERY + ',' + CMP_IFRAME_QUERY)) {
+    for (const n of document.querySelectorAll(COOKIE_QUERY + ',' + CMP_IFRAME_QUERY + ',[data-sx-m="c"]')) {
       if (n.hasAttribute('data-sx-cookie') || !isVisible(n)) continue;
       if (gestoReciente) { skipUserInvoked(n); continue; }
       seen.add(n);
@@ -1166,6 +1217,44 @@ function skipCookies() {
     }
   } catch (_) {}
 
+  // 2b) Flotantes de primer nivel con nombre ofuscado (#mrf-popup.c1jz0suq en
+  //     20minutos: ni "cookie" en id/clase ni role=dialog). Se juzgan por el
+  //     texto visible con la misma vara que los diálogos: cookies Y verbos de
+  //     consentimiento. Solo hijos directos de <body> (o un nivel más), fijos
+  //     y de tamaño de banner: un aviso pequeño de un widget no entra.
+  try {
+    const candidatos = [];
+    for (const a of document.body ? document.body.children : []) {
+      candidatos.push(a);
+      for (const b of a.children) candidatos.push(b);
+    }
+    for (const el of candidatos) {
+      if (/^(SCRIPT|STYLE|LINK|META|NOSCRIPT|TEMPLATE)$/.test(el.tagName)) continue;
+      if (el.hasAttribute('data-sx-cookie') || el.getAttribute('data-sx') === '1' || seen.has(el)) continue;
+      const s = getComputedStyle(el);
+      if (s.position !== 'fixed' && s.position !== 'sticky') continue;
+      if (!isVisible(el)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 260 || r.height < 60) continue;
+      const t = textoVisible(el);
+      if (t.length > 4000 || !(DIALOG_COOKIE_RE.test(t) || TCF_RE.test(t)) || !DIALOG_ACTION_RE.test(t)) continue;
+      try { if (el.querySelector('input[type="password"],input[type="email"],textarea')) continue; }
+      catch (_) {}
+      // Un pie fijo con un enlace "Configurar cookies" no es un banner: hace
+      // falta un botón de verdad para aceptar o rechazar.
+      let conBoton = false;
+      try {
+        for (const b of el.querySelectorAll('button,[role="button"],a,input[type="button"],input[type="submit"]')) {
+          const bt = normalizeText(b.innerText || b.value || '');
+          if (bt.length <= 40 && BOTON_CONSENTIR_RE.test(bt)) { conBoton = true; break; }
+        }
+      } catch (_) {}
+      if (!conBoton) continue;
+      if (gestoReciente) { skipUserInvoked(el); continue; }
+      seen.add(el);
+    }
+  } catch (_) {}
+
   // 3) Diálogos: solo con evidencia fuerte de cookies, y NUNCA los que el
   //    usuario acaba de abrir — un diálogo tras un gesto es asunto suyo.
   try {
@@ -1174,7 +1263,7 @@ function skipCookies() {
       if (gestoReciente) { d.setAttribute('data-sx-cookie', '0'); continue; }
       const t = textoVisible(d);
       if (t.length > 6000) continue;
-      if (!DIALOG_COOKIE_RE.test(t) || !DIALOG_ACTION_RE.test(t)) continue;
+      if (!(DIALOG_COOKIE_RE.test(t) || TCF_RE.test(t)) || !DIALOG_ACTION_RE.test(t)) continue;
       seen.add(d);
     }
   } catch (_) {}
@@ -1247,6 +1336,21 @@ function hayModalVisible() {
     try { r = d.getBoundingClientRect(); } catch (_) { continue; }
     if (r.width < 40 || r.height < 40) continue;   // popovers vacíos y similares
     try { if (getComputedStyle(d).visibility === 'hidden') continue; } catch (_) {}
+    // Un <dialog open> abierto con show() (no showModal) es un widget más de
+    // la página, dentro del flujo: Fandom pone así su juego diario en la
+    // columna. No tapa nada y no justifica un velo. Lo mismo un role=dialog
+    // que no flota sobre la página.
+    try {
+      if (d.tagName === 'DIALOG') { if (!d.matches(':modal')) continue; }
+      else if (!/^(fixed|absolute|sticky)$/.test(getComputedStyle(d).position) &&
+               !d.closest('[style*="fixed"]')) {
+        let flota = false;
+        for (let p = d.parentElement, i = 0; p && i < 6; p = p.parentElement, i++) {
+          if (getComputedStyle(p).position === 'fixed') { flota = true; break; }
+        }
+        if (!flota) continue;
+      }
+    } catch (_) {}
     // Un "diálogo" sin nada visible dentro es la cáscara de un CMP ya oculto
     // (Sourcepoint pone role=dialog + aria-modal en su contenedor), no un
     // modal que alguien esté mirando.
@@ -1625,7 +1729,10 @@ function sinNadaVisible(el) {
     if (h.getAttribute('data-sx') === '1') continue;
     if (h.tagName === 'SCRIPT' || h.tagName === 'STYLE' || h.tagName === 'NOSCRIPT') continue;
     if (!isVisible(h)) continue;
-    const t = (h.textContent || '').trim();
+    // Texto visible: un <script> en línea dentro del hueco no es contenido.
+    let t = '';
+    try { t = typeof h.innerText === 'string' ? h.innerText : (h.textContent || ''); } catch (_) {}
+    t = t.trim();
     if (t && !ETIQUETA_ANUNCIO_RE.test(t)) return false;
     if (h.querySelector && h.querySelector('img,video,iframe,canvas,picture,svg,input,a[href]')) {
       // ¿Algo visible ahí dentro que no hayamos ocultado ya?
@@ -1637,13 +1744,49 @@ function sinNadaVisible(el) {
   return true;
 }
 
+function plegarCajasVacias() {
+  let n = 0;
+  let cifrado = false;
+  try { cifrado = document.documentElement.getAttribute('data-sx-cifrado') === '1'; } catch (_) {}
+  let nodos;
+  try { nodos = document.querySelectorAll('span,div,p,small,em,strong,label,b,i'); } catch (_) { return 0; }
+  for (const e of nodos) {
+    if (e.children.length || e.hasAttribute('data-sx')) continue;
+    const t = (e.textContent || '').trim();
+    if (!t || t.length > 15 || !ETIQUETA_ANUNCIO_RE.test(t)) continue;
+    e.setAttribute('data-sx', '0');   // mirada una vez: no se repite en cada pasada
+    let p = e.parentElement;
+    for (let i = 0; p && i < 4; i++, p = p.parentElement) {
+      if (p === document.body || p === document.documentElement || STRUCTURAL.has(p.tagName)) break;
+      if (p.getAttribute('data-sx') === '1') break;
+      const nombre = (p.id || '') + ' ' + (typeof p.className === 'string' ? p.className : '');
+      // En una web con el DOM cifrado los nombres no se pueden leer: basta la
+      // etiqueta "Advertisement" y una caja sin nada más dentro.
+      if (!CAJA_ANUNCIO_RE.test(nombre) && !cifrado) continue;
+      // Texto VISIBLE: el <script> en línea que pide el anuncio no cuenta.
+      if (textoVisible(p).length > 40) break;
+      let alto = 0;
+      try { alto = p.getBoundingClientRect().height; } catch (_) {}
+      if (alto < 30) continue;             // el envoltorio de la etiqueta: se sigue subiendo
+      if (!sinNadaVisible(p)) break;
+      hide(p);
+      paso(() => plegarCajas(p));          // y el envoltorio que reservaba el hueco
+      n++;
+      break;
+    }
+  }
+  return n;
+}
+
 function plegarCajas(oculto) {
+  let cifrado = false;
+  try { cifrado = document.documentElement.getAttribute('data-sx-cifrado') === '1'; } catch (_) {}
   let p = oculto.parentElement;
   for (let i = 0; p && i < 3; i++, p = p.parentElement) {
     if (p === document.body || p === document.documentElement || STRUCTURAL.has(p.tagName)) return;
     if (p.hasAttribute('data-sx')) return;
     const nombre = (p.id || '') + ' ' + (typeof p.className === 'string' ? p.className : '');
-    if (!CAJA_ANUNCIO_RE.test(nombre)) continue;   // envoltorio neutro: se sigue subiendo
+    if (!CAJA_ANUNCIO_RE.test(nombre) && !cifrado) continue;   // envoltorio neutro: se sigue subiendo
     if ((p.textContent || '').trim().length > 40) return;
     if (!sinNadaVisible(p)) return;
     hide(p);
