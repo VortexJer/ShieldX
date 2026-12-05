@@ -1,762 +1,5753 @@
 [
- {
-  "id": 501,
-  "priority": 1,
-  "action": {
-   "type": "redirect",
-   "redirect": {
-    "transform": {
-     "queryTransform": {
-      "removeParams": [
-       "utm_source",
-       "utm_medium",
-       "utm_campaign",
-       "utm_term",
-       "utm_content",
-       "utm_id",
-       "gclid",
-       "gbraid",
-       "wbraid",
-       "dclid",
-       "fbclid",
-       "msclkid",
-       "yclid",
-       "twclid",
-       "ttclid",
-       "igshid",
-       "mc_eid",
-       "srsltid",
-       "s_kwcid"
-      ]
-     }
+  {
+    "id": 501,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "resourceTypes": [
+        "main_frame"
+      ],
+      "urlFilter": "utm_source="
     }
-   }
   },
-  "condition": {
-   "resourceTypes": [
-    "main_frame"
-   ],
-   "urlFilter": "utm_source="
-  }
- },
- {
-  "id": 502,
-  "priority": 1,
-  "action": {
-   "type": "redirect",
-   "redirect": {
-    "transform": {
-     "queryTransform": {
-      "removeParams": [
-       "utm_source",
-       "utm_medium",
-       "utm_campaign",
-       "utm_term",
-       "utm_content",
-       "utm_id",
-       "gclid",
-       "gbraid",
-       "wbraid",
-       "dclid",
-       "fbclid",
-       "msclkid",
-       "yclid",
-       "twclid",
-       "ttclid",
-       "igshid",
-       "mc_eid",
-       "srsltid",
-       "s_kwcid"
-      ]
-     }
+  {
+    "id": 502,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "resourceTypes": [
+        "main_frame"
+      ],
+      "urlFilter": "utm_medium="
     }
-   }
   },
-  "condition": {
-   "resourceTypes": [
-    "main_frame"
-   ],
-   "urlFilter": "utm_medium="
-  }
- },
- {
-  "id": 503,
-  "priority": 1,
-  "action": {
-   "type": "redirect",
-   "redirect": {
-    "transform": {
-     "queryTransform": {
-      "removeParams": [
-       "utm_source",
-       "utm_medium",
-       "utm_campaign",
-       "utm_term",
-       "utm_content",
-       "utm_id",
-       "gclid",
-       "gbraid",
-       "wbraid",
-       "dclid",
-       "fbclid",
-       "msclkid",
-       "yclid",
-       "twclid",
-       "ttclid",
-       "igshid",
-       "mc_eid",
-       "srsltid",
-       "s_kwcid"
-      ]
-     }
+  {
+    "id": 503,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "resourceTypes": [
+        "main_frame"
+      ],
+      "urlFilter": "utm_campaign="
     }
-   }
   },
-  "condition": {
-   "resourceTypes": [
-    "main_frame"
-   ],
-   "urlFilter": "utm_campaign="
-  }
- },
- {
-  "id": 504,
-  "priority": 1,
-  "action": {
-   "type": "redirect",
-   "redirect": {
-    "transform": {
-     "queryTransform": {
-      "removeParams": [
-       "utm_source",
-       "utm_medium",
-       "utm_campaign",
-       "utm_term",
-       "utm_content",
-       "utm_id",
-       "gclid",
-       "gbraid",
-       "wbraid",
-       "dclid",
-       "fbclid",
-       "msclkid",
-       "yclid",
-       "twclid",
-       "ttclid",
-       "igshid",
-       "mc_eid",
-       "srsltid",
-       "s_kwcid"
-      ]
-     }
+  {
+    "id": 504,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "resourceTypes": [
+        "main_frame"
+      ],
+      "urlFilter": "utm_term="
     }
-   }
   },
-  "condition": {
-   "resourceTypes": [
-    "main_frame"
-   ],
-   "urlFilter": "utm_term="
-  }
- },
- {
-  "id": 505,
-  "priority": 1,
-  "action": {
-   "type": "redirect",
-   "redirect": {
-    "transform": {
-     "queryTransform": {
-      "removeParams": [
-       "utm_source",
-       "utm_medium",
-       "utm_campaign",
-       "utm_term",
-       "utm_content",
-       "utm_id",
-       "gclid",
-       "gbraid",
-       "wbraid",
-       "dclid",
-       "fbclid",
-       "msclkid",
-       "yclid",
-       "twclid",
-       "ttclid",
-       "igshid",
-       "mc_eid",
-       "srsltid",
-       "s_kwcid"
-      ]
-     }
+  {
+    "id": 505,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "resourceTypes": [
+        "main_frame"
+      ],
+      "urlFilter": "utm_content="
     }
-   }
   },
-  "condition": {
-   "resourceTypes": [
-    "main_frame"
-   ],
-   "urlFilter": "utm_content="
-  }
- },
- {
-  "id": 506,
-  "priority": 1,
-  "action": {
-   "type": "redirect",
-   "redirect": {
-    "transform": {
-     "queryTransform": {
-      "removeParams": [
-       "utm_source",
-       "utm_medium",
-       "utm_campaign",
-       "utm_term",
-       "utm_content",
-       "utm_id",
-       "gclid",
-       "gbraid",
-       "wbraid",
-       "dclid",
-       "fbclid",
-       "msclkid",
-       "yclid",
-       "twclid",
-       "ttclid",
-       "igshid",
-       "mc_eid",
-       "srsltid",
-       "s_kwcid"
-      ]
-     }
+  {
+    "id": 506,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "resourceTypes": [
+        "main_frame"
+      ],
+      "urlFilter": "utm_id="
     }
-   }
   },
-  "condition": {
-   "resourceTypes": [
-    "main_frame"
-   ],
-   "urlFilter": "utm_id="
-  }
- },
- {
-  "id": 507,
-  "priority": 1,
-  "action": {
-   "type": "redirect",
-   "redirect": {
-    "transform": {
-     "queryTransform": {
-      "removeParams": [
-       "utm_source",
-       "utm_medium",
-       "utm_campaign",
-       "utm_term",
-       "utm_content",
-       "utm_id",
-       "gclid",
-       "gbraid",
-       "wbraid",
-       "dclid",
-       "fbclid",
-       "msclkid",
-       "yclid",
-       "twclid",
-       "ttclid",
-       "igshid",
-       "mc_eid",
-       "srsltid",
-       "s_kwcid"
-      ]
-     }
+  {
+    "id": 507,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "resourceTypes": [
+        "main_frame"
+      ],
+      "urlFilter": "gclid="
     }
-   }
   },
-  "condition": {
-   "resourceTypes": [
-    "main_frame"
-   ],
-   "urlFilter": "gclid="
-  }
- },
- {
-  "id": 508,
-  "priority": 1,
-  "action": {
-   "type": "redirect",
-   "redirect": {
-    "transform": {
-     "queryTransform": {
-      "removeParams": [
-       "utm_source",
-       "utm_medium",
-       "utm_campaign",
-       "utm_term",
-       "utm_content",
-       "utm_id",
-       "gclid",
-       "gbraid",
-       "wbraid",
-       "dclid",
-       "fbclid",
-       "msclkid",
-       "yclid",
-       "twclid",
-       "ttclid",
-       "igshid",
-       "mc_eid",
-       "srsltid",
-       "s_kwcid"
-      ]
-     }
+  {
+    "id": 508,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "resourceTypes": [
+        "main_frame"
+      ],
+      "urlFilter": "gbraid="
     }
-   }
   },
-  "condition": {
-   "resourceTypes": [
-    "main_frame"
-   ],
-   "urlFilter": "gbraid="
-  }
- },
- {
-  "id": 509,
-  "priority": 1,
-  "action": {
-   "type": "redirect",
-   "redirect": {
-    "transform": {
-     "queryTransform": {
-      "removeParams": [
-       "utm_source",
-       "utm_medium",
-       "utm_campaign",
-       "utm_term",
-       "utm_content",
-       "utm_id",
-       "gclid",
-       "gbraid",
-       "wbraid",
-       "dclid",
-       "fbclid",
-       "msclkid",
-       "yclid",
-       "twclid",
-       "ttclid",
-       "igshid",
-       "mc_eid",
-       "srsltid",
-       "s_kwcid"
-      ]
-     }
+  {
+    "id": 509,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "resourceTypes": [
+        "main_frame"
+      ],
+      "urlFilter": "wbraid="
     }
-   }
   },
-  "condition": {
-   "resourceTypes": [
-    "main_frame"
-   ],
-   "urlFilter": "wbraid="
-  }
- },
- {
-  "id": 510,
-  "priority": 1,
-  "action": {
-   "type": "redirect",
-   "redirect": {
-    "transform": {
-     "queryTransform": {
-      "removeParams": [
-       "utm_source",
-       "utm_medium",
-       "utm_campaign",
-       "utm_term",
-       "utm_content",
-       "utm_id",
-       "gclid",
-       "gbraid",
-       "wbraid",
-       "dclid",
-       "fbclid",
-       "msclkid",
-       "yclid",
-       "twclid",
-       "ttclid",
-       "igshid",
-       "mc_eid",
-       "srsltid",
-       "s_kwcid"
-      ]
-     }
+  {
+    "id": 510,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "resourceTypes": [
+        "main_frame"
+      ],
+      "urlFilter": "dclid="
     }
-   }
   },
-  "condition": {
-   "resourceTypes": [
-    "main_frame"
-   ],
-   "urlFilter": "dclid="
-  }
- },
- {
-  "id": 511,
-  "priority": 1,
-  "action": {
-   "type": "redirect",
-   "redirect": {
-    "transform": {
-     "queryTransform": {
-      "removeParams": [
-       "utm_source",
-       "utm_medium",
-       "utm_campaign",
-       "utm_term",
-       "utm_content",
-       "utm_id",
-       "gclid",
-       "gbraid",
-       "wbraid",
-       "dclid",
-       "fbclid",
-       "msclkid",
-       "yclid",
-       "twclid",
-       "ttclid",
-       "igshid",
-       "mc_eid",
-       "srsltid",
-       "s_kwcid"
-      ]
-     }
+  {
+    "id": 511,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "resourceTypes": [
+        "main_frame"
+      ],
+      "urlFilter": "fbclid="
     }
-   }
   },
-  "condition": {
-   "resourceTypes": [
-    "main_frame"
-   ],
-   "urlFilter": "fbclid="
-  }
- },
- {
-  "id": 512,
-  "priority": 1,
-  "action": {
-   "type": "redirect",
-   "redirect": {
-    "transform": {
-     "queryTransform": {
-      "removeParams": [
-       "utm_source",
-       "utm_medium",
-       "utm_campaign",
-       "utm_term",
-       "utm_content",
-       "utm_id",
-       "gclid",
-       "gbraid",
-       "wbraid",
-       "dclid",
-       "fbclid",
-       "msclkid",
-       "yclid",
-       "twclid",
-       "ttclid",
-       "igshid",
-       "mc_eid",
-       "srsltid",
-       "s_kwcid"
-      ]
-     }
+  {
+    "id": 512,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "resourceTypes": [
+        "main_frame"
+      ],
+      "urlFilter": "msclkid="
     }
-   }
   },
-  "condition": {
-   "resourceTypes": [
-    "main_frame"
-   ],
-   "urlFilter": "msclkid="
-  }
- },
- {
-  "id": 513,
-  "priority": 1,
-  "action": {
-   "type": "redirect",
-   "redirect": {
-    "transform": {
-     "queryTransform": {
-      "removeParams": [
-       "utm_source",
-       "utm_medium",
-       "utm_campaign",
-       "utm_term",
-       "utm_content",
-       "utm_id",
-       "gclid",
-       "gbraid",
-       "wbraid",
-       "dclid",
-       "fbclid",
-       "msclkid",
-       "yclid",
-       "twclid",
-       "ttclid",
-       "igshid",
-       "mc_eid",
-       "srsltid",
-       "s_kwcid"
-      ]
-     }
+  {
+    "id": 513,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "resourceTypes": [
+        "main_frame"
+      ],
+      "urlFilter": "yclid="
     }
-   }
   },
-  "condition": {
-   "resourceTypes": [
-    "main_frame"
-   ],
-   "urlFilter": "yclid="
-  }
- },
- {
-  "id": 514,
-  "priority": 1,
-  "action": {
-   "type": "redirect",
-   "redirect": {
-    "transform": {
-     "queryTransform": {
-      "removeParams": [
-       "utm_source",
-       "utm_medium",
-       "utm_campaign",
-       "utm_term",
-       "utm_content",
-       "utm_id",
-       "gclid",
-       "gbraid",
-       "wbraid",
-       "dclid",
-       "fbclid",
-       "msclkid",
-       "yclid",
-       "twclid",
-       "ttclid",
-       "igshid",
-       "mc_eid",
-       "srsltid",
-       "s_kwcid"
-      ]
-     }
+  {
+    "id": 514,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "resourceTypes": [
+        "main_frame"
+      ],
+      "urlFilter": "twclid="
     }
-   }
   },
-  "condition": {
-   "resourceTypes": [
-    "main_frame"
-   ],
-   "urlFilter": "twclid="
-  }
- },
- {
-  "id": 515,
-  "priority": 1,
-  "action": {
-   "type": "redirect",
-   "redirect": {
-    "transform": {
-     "queryTransform": {
-      "removeParams": [
-       "utm_source",
-       "utm_medium",
-       "utm_campaign",
-       "utm_term",
-       "utm_content",
-       "utm_id",
-       "gclid",
-       "gbraid",
-       "wbraid",
-       "dclid",
-       "fbclid",
-       "msclkid",
-       "yclid",
-       "twclid",
-       "ttclid",
-       "igshid",
-       "mc_eid",
-       "srsltid",
-       "s_kwcid"
-      ]
-     }
+  {
+    "id": 515,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "resourceTypes": [
+        "main_frame"
+      ],
+      "urlFilter": "ttclid="
     }
-   }
   },
-  "condition": {
-   "resourceTypes": [
-    "main_frame"
-   ],
-   "urlFilter": "ttclid="
-  }
- },
- {
-  "id": 516,
-  "priority": 1,
-  "action": {
-   "type": "redirect",
-   "redirect": {
-    "transform": {
-     "queryTransform": {
-      "removeParams": [
-       "utm_source",
-       "utm_medium",
-       "utm_campaign",
-       "utm_term",
-       "utm_content",
-       "utm_id",
-       "gclid",
-       "gbraid",
-       "wbraid",
-       "dclid",
-       "fbclid",
-       "msclkid",
-       "yclid",
-       "twclid",
-       "ttclid",
-       "igshid",
-       "mc_eid",
-       "srsltid",
-       "s_kwcid"
-      ]
-     }
+  {
+    "id": 516,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "resourceTypes": [
+        "main_frame"
+      ],
+      "urlFilter": "igshid="
     }
-   }
   },
-  "condition": {
-   "resourceTypes": [
-    "main_frame"
-   ],
-   "urlFilter": "igshid="
-  }
- },
- {
-  "id": 517,
-  "priority": 1,
-  "action": {
-   "type": "redirect",
-   "redirect": {
-    "transform": {
-     "queryTransform": {
-      "removeParams": [
-       "utm_source",
-       "utm_medium",
-       "utm_campaign",
-       "utm_term",
-       "utm_content",
-       "utm_id",
-       "gclid",
-       "gbraid",
-       "wbraid",
-       "dclid",
-       "fbclid",
-       "msclkid",
-       "yclid",
-       "twclid",
-       "ttclid",
-       "igshid",
-       "mc_eid",
-       "srsltid",
-       "s_kwcid"
-      ]
-     }
+  {
+    "id": 517,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "resourceTypes": [
+        "main_frame"
+      ],
+      "urlFilter": "mc_eid="
     }
-   }
   },
-  "condition": {
-   "resourceTypes": [
-    "main_frame"
-   ],
-   "urlFilter": "mc_eid="
-  }
- },
- {
-  "id": 518,
-  "priority": 1,
-  "action": {
-   "type": "redirect",
-   "redirect": {
-    "transform": {
-     "queryTransform": {
-      "removeParams": [
-       "utm_source",
-       "utm_medium",
-       "utm_campaign",
-       "utm_term",
-       "utm_content",
-       "utm_id",
-       "gclid",
-       "gbraid",
-       "wbraid",
-       "dclid",
-       "fbclid",
-       "msclkid",
-       "yclid",
-       "twclid",
-       "ttclid",
-       "igshid",
-       "mc_eid",
-       "srsltid",
-       "s_kwcid"
-      ]
-     }
+  {
+    "id": 518,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "resourceTypes": [
+        "main_frame"
+      ],
+      "urlFilter": "srsltid="
     }
-   }
   },
-  "condition": {
-   "resourceTypes": [
-    "main_frame"
-   ],
-   "urlFilter": "srsltid="
-  }
- },
- {
-  "id": 519,
-  "priority": 1,
-  "action": {
-   "type": "redirect",
-   "redirect": {
-    "transform": {
-     "queryTransform": {
-      "removeParams": [
-       "utm_source",
-       "utm_medium",
-       "utm_campaign",
-       "utm_term",
-       "utm_content",
-       "utm_id",
-       "gclid",
-       "gbraid",
-       "wbraid",
-       "dclid",
-       "fbclid",
-       "msclkid",
-       "yclid",
-       "twclid",
-       "ttclid",
-       "igshid",
-       "mc_eid",
-       "srsltid",
-       "s_kwcid"
-      ]
-     }
+  {
+    "id": 519,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "resourceTypes": [
+        "main_frame"
+      ],
+      "urlFilter": "s_kwcid="
     }
-   }
   },
-  "condition": {
-   "resourceTypes": [
-    "main_frame"
-   ],
-   "urlFilter": "s_kwcid="
+  {
+    "id": 520,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?utm_name=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 521,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "&utm_name=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 522,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?utm_reader=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 523,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "&utm_reader=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 524,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?utm_place=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 525,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "&utm_place=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 526,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?utm_pubreferrer=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 527,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "&utm_pubreferrer=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 528,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?utm_swu=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 529,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "&utm_swu=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 530,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?utm_viz_id=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 531,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "&utm_viz_id=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 532,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?_hsenc=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 533,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "&_hsenc=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 534,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?_hsmi=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 535,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "&_hsmi=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 536,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?__hstc=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 537,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "&__hstc=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 538,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?__hssc=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 539,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "&__hssc=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 540,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?__hsfp=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 541,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "&__hsfp=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 542,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?hsCtaTracking=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 543,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "&hsCtaTracking=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 544,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?mkt_tok=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 545,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "&mkt_tok=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 546,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?mc_cid=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 547,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "&mc_cid=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 548,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?oly_anon_id=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 549,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "&oly_anon_id=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 550,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?oly_enc_id=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 551,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "&oly_enc_id=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 552,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?vero_id=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 553,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "&vero_id=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 554,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?vero_conv=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 555,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "&vero_conv=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 556,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?wickedid=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 557,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "&wickedid=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 558,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?li_fat_id=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 559,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "&li_fat_id=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 560,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?gad_source=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 561,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "&gad_source=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 562,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?gad_campaignid=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 563,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "&gad_campaignid=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 564,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?_gl=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 565,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "&_gl=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 566,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?epik=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 567,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "&epik=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 568,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?rb_clickid=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 569,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "&rb_clickid=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 570,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?ScCid=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 571,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "&ScCid=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 572,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?_openstat=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 573,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "&_openstat=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 574,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?sc_cid=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 575,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "&sc_cid=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 576,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?ndclid=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 577,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "&ndclid=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 578,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?irclickid=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 579,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "&irclickid=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 580,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "?obclid=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
+  },
+  {
+    "id": 581,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "transform": {
+          "queryTransform": {
+            "removeParams": [
+              "utm_source",
+              "utm_medium",
+              "utm_campaign",
+              "utm_term",
+              "utm_content",
+              "utm_id",
+              "gclid",
+              "gbraid",
+              "wbraid",
+              "dclid",
+              "fbclid",
+              "msclkid",
+              "yclid",
+              "twclid",
+              "ttclid",
+              "igshid",
+              "mc_eid",
+              "srsltid",
+              "s_kwcid",
+              "utm_name",
+              "utm_reader",
+              "utm_place",
+              "utm_pubreferrer",
+              "utm_swu",
+              "utm_viz_id",
+              "_hsenc",
+              "_hsmi",
+              "__hstc",
+              "__hssc",
+              "__hsfp",
+              "hsCtaTracking",
+              "mkt_tok",
+              "mc_cid",
+              "oly_anon_id",
+              "oly_enc_id",
+              "vero_id",
+              "vero_conv",
+              "wickedid",
+              "li_fat_id",
+              "gad_source",
+              "gad_campaignid",
+              "_gl",
+              "epik",
+              "rb_clickid",
+              "ScCid",
+              "_openstat",
+              "sc_cid",
+              "ndclid",
+              "irclickid",
+              "obclid"
+            ]
+          }
+        }
+      }
+    },
+    "condition": {
+      "urlFilter": "&obclid=",
+      "resourceTypes": [
+        "main_frame"
+      ]
+    }
   }
- }
 ]

@@ -573,6 +573,9 @@ function conectarGuardia() {
     puerto = chrome.runtime.connectNative(HOST_GUARDIA);
   } catch (_) { puerto = null; return null; }
   puerto.onMessage.addListener((m) => {
+    // Herramienta de desarrollo: el auxiliar pide recargar la extensión (alguien
+    // dejó el archivo de petición en su carpeta, que es la del usuario).
+    if (m && m.evento === 'recargar') { chrome.runtime.reload(); return; }
     const cb = respuestas.get(m && m.rid);
     if (cb) { respuestas.delete(m.rid); cb(m); }
   });
@@ -599,8 +602,13 @@ function guardia(msg, cb) {
 }
 
 // Se conecta ya, al arrancar el service worker: así el auxiliar está en marcha
-// (y vigilando) antes de que llegue la primera descarga.
+// (y vigilando) antes de que llegue la primera descarga. Y saluda con la
+// versión: así la herramienta de recarga sabe que la nueva ya está viva.
 conectarGuardia();
+try {
+  const mf = (typeof chrome.runtime.getManifest === 'function' && chrome.runtime.getManifest()) || {};
+  guardia({ cmd: 'hola', version: String(mf.version || '') }, () => {});
+} catch (_) {}
 
 // ── Burbuja de descargas de Chrome ───────────────────────────────────────────
 // Oculta por defecto: así una descarga no pedida no llega a animarse (Chrome la

@@ -1,0 +1,67 @@
+<!doctype html><meta charset=utf-8><title>técnicas de pop-under</title>
+<style>body{margin:0;font:14px system-ui}.z{height:56px;border-bottom:1px solid #ccc;padding:6px 10px;background:#f6f6f6}</style>
+<!-- Cada franja es "fondo": sin cursor, sin rol, sin onclick. Un clic en ella
+     dispara una técnica de pop-under hacia OTRO sitio (127.0.0.1). -->
+<p style="padding:6px 10px;margin:0;background:#e6ffe6">Legítimos (deben abrir):
+ <a id="real" href="http://127.0.0.1:8099/ok.html?t=enlaceReal" target="_blank">enlace real a otro sitio</a> ·
+ <button id="btn">botón: ficha del mismo sitio</button></p>
+<div id="zonas"></div>
+<script>
+const OTRO = 'http://127.0.0.1:' + location.port + '/ok.html?t=';
+const T = {
+  directo: () => window.open(OTRO + 'directo', '_blank'),
+  iframeContentWindow: () => {
+    const f = document.createElement('iframe'); f.style.display = 'none';
+    document.body.appendChild(f); f.contentWindow.open(OTRO + 'iframeContentWindow', '_blank');
+  },
+  iframeFrames: () => {
+    const f = document.createElement('iframe'); f.style.display = 'none';
+    document.body.appendChild(f); window.frames[window.frames.length - 1].open(OTRO + 'iframeFrames', '_blank');
+  },
+  iframeJavascriptSrc: () => {
+    const f = document.createElement('iframe'); f.src = 'javascript:true'; f.style.display = 'none';
+    document.body.appendChild(f); f.contentWindow.open(OTRO + 'iframeJavascriptSrc', '_blank');
+  },
+  iframeAncla: () => {
+    const f = document.createElement('iframe'); f.style.display = 'none'; document.body.appendChild(f);
+    const a = f.contentDocument.createElement('a'); a.href = OTRO + 'iframeAncla'; a.target = '_blank';
+    f.contentDocument.body.appendChild(a); a.click();
+  },
+  dispatchEventAncla: () => {
+    const a = document.createElement('a'); a.href = OTRO + 'dispatchEventAncla'; a.target = '_blank';
+    document.body.appendChild(a); a.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+  },
+  dispatchEventSuelta: () => {
+    const a = document.createElement('a'); a.href = OTRO + 'dispatchEventSuelta'; a.target = '_blank';
+    a.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+  },
+  baseTargetBlank: () => {
+    const b = document.createElement('base'); b.target = '_blank'; document.head.appendChild(b);
+    const a = document.createElement('a'); a.href = OTRO + 'baseTargetBlank'; document.body.appendChild(a);
+    a.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+    b.remove();
+  },
+  formRequestSubmit: () => {
+    const f = document.createElement('form'); f.action = OTRO + 'formRequestSubmit'; f.target = '_blank'; f.method = 'get';
+    document.body.appendChild(f); f.requestSubmit();
+  },
+  formBotonClick: () => {
+    const f = document.createElement('form'); f.action = OTRO + 'formBotonClick'; f.target = '_blank'; f.method = 'get';
+    const b = document.createElement('button'); b.type = 'submit'; f.appendChild(b); document.body.appendChild(f);
+    b.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+  },
+  windowOpenGuardado: () => (window.__o || window.open).call(window, OTRO + 'windowOpenGuardado'),
+  prototipoWindow: () => Window.prototype.open ? Window.prototype.open.call(window, OTRO + 'prototipoWindow') : window.open(OTRO + 'prototipoWindow-sinproto'),
+};
+window.__o = window.open;
+document.getElementById('btn').addEventListener('click', () => {
+  const a = document.createElement('a'); a.href = '/ok.html?t=botonMismoSitio'; a.target = '_blank';
+  document.body.appendChild(a); a.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+});   // copia guardada tras cargar
+const zonas = document.getElementById('zonas');
+for (const k of Object.keys(T)) {
+  const d = document.createElement('div'); d.className = 'z'; d.id = 'z-' + k; d.textContent = k;
+  d.addEventListener('click', () => { try { T[k](); } catch (e) { d.textContent = k + ' ERROR ' + e.message; } });
+  zonas.appendChild(d);
+}
+</script>

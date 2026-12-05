@@ -251,6 +251,13 @@ def montar_en(carpeta):
         error_montaje = 'sin winfspy: %s' % e
         return False
     try:
+        # Montaje huérfano: si el auxiliar murió de golpe (apagado, cuelgue),
+        # WinFsp deja la unión apuntando a un volumen que ya no existe. Ni se
+        # podía volver a montar ni crear la carpeta: el auxiliar se caía al
+        # arrancar y la cuarentena quedaba muerta (visto el 2026-12-05, unión
+        # del 2 de diciembre). Quitar la unión no toca ningún archivo.
+        if os.path.lexists(carpeta) and not os.path.exists(carpeta):
+            os.rmdir(carpeta)
         if os.path.isdir(carpeta) and not os.path.ismount(carpeta):
             if os.listdir(carpeta):
                 error_montaje = 'la carpeta %s no está vacía' % carpeta
@@ -265,8 +272,15 @@ def montar_en(carpeta):
         return True
     except Exception as e:
         error_montaje = '%s: %s' % (type(e).__name__, e)
-        if not os.path.isdir(carpeta):
-            os.makedirs(carpeta, exist_ok=True)   # sin montaje, al menos que Chrome pueda escribir
+        # Sin montaje, al menos que Chrome pueda escribir. Y pase lo que pase,
+        # el auxiliar sigue vivo: sin él no hay cuarentena ni avisos.
+        try:
+            if os.path.lexists(carpeta) and not os.path.exists(carpeta):
+                os.rmdir(carpeta)
+            if not os.path.isdir(carpeta):
+                os.makedirs(carpeta, exist_ok=True)
+        except Exception as e2:
+            error_montaje += ' / sin carpeta: %s' % e2
         return False
 
 
@@ -463,7 +477,36 @@ def listar(_m):
         for k, v in cargar().items() if not k.startswith('vuelo:')]}
 
 
-ORDENES = {'estado': estado_montaje, 'vigilar': vigilar, 'desordenar': desordenar, 'restaurar': restaurar, 'mover': mover,
+# ── Recarga de la extensión desde fuera (herramienta de desarrollo) ─────────
+# Chrome no deja recargar una extensión desmontada desde la línea de órdenes.
+# Este proceso ya está conectado a ella: si aparece el archivo de petición,
+# se le dice que se recargue (chrome.runtime.reload) y, al volver a conectar,
+# la extensión saluda con su versión, que se deja en un archivo para que la
+# herramienta sepa que la recarga se completó. Solo vale para ESTA extensión:
+# el mensaje viaja por su propio canal de native messaging.
+PEDIDO_RECARGA = os.path.join(BASE, 'recargar.pedido')
+VIVA = os.path.join(BASE, 'extension-viva.json')
+
+
+def hilo_recarga():
+    while True:
+        time.sleep(0.4)
+        try:
+            if os.path.exists(PEDIDO_RECARGA):
+                os.remove(PEDIDO_RECARGA)
+                with LOCK:
+                    escribir({'evento': 'recargar'})
+        except Exception:
+            pass
+
+
+def hola(m):
+    with open(VIVA, 'w', encoding='utf8') as f:
+        json.dump({'version': str(m.get('version', '')), 't': time.time(), 'pid': os.getpid()}, f)
+    return {'ok': True}
+
+
+ORDENES = {'hola': hola, 'estado': estado_montaje, 'vigilar': vigilar, 'desordenar': desordenar, 'restaurar': restaurar, 'mover': mover,
            'borrar': borrar, 'listar': listar, 'ping': lambda m: {'ok': True}}
 
 
@@ -484,6 +527,7 @@ def escribir(obj):
 def main():
     montar_en(os.path.join(carpeta_chrome(), CARPETA))
     threading.Thread(target=hilo_vigilante, daemon=True).start()
+    threading.Thread(target=hilo_recarga, daemon=True).start()
     while True:
         m = leer()
         if m is None:

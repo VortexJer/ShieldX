@@ -584,6 +584,22 @@ function sweep() {
     }
   }
 
+  // Flash: ningún Chrome actual lo ejecuta, así que un .swf en la página es
+  // siempre un hueco muerto (y casi siempre un anuncio de los de antes). Igual
+  // con un <object>/<embed> que apunte a una ruta de banner.
+  for (const el of document.querySelectorAll('object:not([data-sx]),embed:not([data-sx])')) {
+    const src = el.getAttribute('data') || el.getAttribute('src') || '';
+    const tipo = (el.getAttribute('type') || '').toLowerCase();
+    if (tipo.includes('shockwave') || /\.swf(\?|#|$)/i.test(src) ||
+        BANNER_IMG_PATTERNS.some(p => src.includes(p))) {
+      hide(el);
+      if (domReady) paso(() => plegarCajas(el));
+      removed++;
+    } else {
+      el.setAttribute('data-sx', '0');
+    }
+  }
+
   // iframes de anuncios de vídeo
   for (const el of document.querySelectorAll(AD_IFRAME_SELECTOR)) {
     if (el.hasAttribute('data-sx')) continue;
@@ -591,10 +607,47 @@ function sweep() {
     removed++;
   }
 
+  // Banners pintados dentro de un iframe SIN src (about:blank rellenado por
+  // script): así sirven sus anuncios las redes de dominios rotativos
+  // (Adsterra, PropellerAds…), que cambian de dominio a diario para esquivar
+  // las listas. Se reconocen por la forma, no por el dominio: medida estándar
+  // de anuncio (IAB), dentro solo imagen/enlace y nada de texto propio.
+  if (domReady) removed += iframesDeBanner();
+
   // Resultados patrocinados de buscadores (por etiqueta, no por clase)
   if (domReady) removed += hideSponsoredResults();
 
   if (removed > 0) report(removed);
+}
+
+function iframesDeBanner() {
+  let n = 0;
+  let marcos;
+  try { marcos = document.querySelectorAll('iframe:not([data-sx])'); } catch (_) { return 0; }
+  for (const f of marcos) {
+    const src = (f.getAttribute('src') || '').trim();
+    if (src && !/^(about:blank|javascript:)/i.test(src)) continue;   // con src: lo deciden las reglas de red
+    if (f.hasAttribute('srcdoc')) { f.setAttribute('data-sx', '0'); continue; }  // contenido propio de la web
+    let r;
+    try { r = f.getBoundingClientRect(); } catch (_) { continue; }
+    if (r.width < 2 || r.height < 2) continue;          // aún sin pintar: otra pasada
+    if (!tieneMedidaDeAnuncio(r)) { f.setAttribute('data-sx', '0'); continue; }
+    let doc;
+    try { doc = f.contentDocument; } catch (_) { continue; }
+    if (!doc || !doc.body) continue;
+    // Un editor de texto, un formulario o un widget con texto no es un banner.
+    if (doc.body.isContentEditable || doc.querySelector('input,textarea,select,[contenteditable="true"]')) {
+      f.setAttribute('data-sx', '0'); continue;
+    }
+    const texto = (doc.body.innerText || '').trim();
+    const carga = doc.querySelector('img,a[href],picture,video,canvas,iframe');
+    if (!carga) continue;                                // vacío por ahora: se mira luego
+    if (texto.length > 40) { f.setAttribute('data-sx', '0'); continue; }
+    hide(f);
+    paso(() => plegarCajas(f));
+    n++;
+  }
+  return n;
 }
 
 // ── Capas que roban el primer clic ───────────────────────────────────────────
@@ -963,6 +1016,13 @@ function isVisible(el) {
   return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
 }
 
+function textoVisible(el) {
+  let t = '';
+  try { t = typeof el.innerText === 'string' ? el.innerText : ''; } catch (_) {}
+  if (!t) t = el.textContent || '';
+  return normalizeText(t);
+}
+
 function normalizeText(t) {
   return (t || '').toLowerCase().trim().replace(/\s+/g, ' ');
 }
@@ -1093,7 +1153,10 @@ function skipCookies() {
       if (el.hasAttribute('data-sx-cookie') || seen.has(el) || !isVisible(el)) continue;
       const s = getComputedStyle(el);
       if (s.position !== 'fixed' && s.position !== 'sticky' && s.position !== 'absolute') continue;
-      const t = normalizeText(el.textContent);
+      // Texto VISIBLE: muchos CMP llevan dentro la lista oculta de cientos de
+      // "partners" (Le Monde: 31.000 caracteres, 1.500 a la vista) y con
+      // textContent parecían una página entera.
+      const t = textoVisible(el);
       if (!COOKIE_TEXT.test(t) || t.length > 4000) continue;
       // Un banner de cookies no pide contraseña ni correo: eso es un formulario.
       try { if (el.querySelector('input[type="password"],input[type="email"],textarea')) continue; }
@@ -1109,7 +1172,7 @@ function skipCookies() {
     for (const d of document.querySelectorAll('[role="dialog"],[role="alertdialog"],dialog')) {
       if (d.hasAttribute('data-sx-cookie') || seen.has(d) || !isVisible(d)) continue;
       if (gestoReciente) { d.setAttribute('data-sx-cookie', '0'); continue; }
-      const t = normalizeText(d.textContent || '');
+      const t = textoVisible(d);
       if (t.length > 6000) continue;
       if (!DIALOG_COOKIE_RE.test(t) || !DIALOG_ACTION_RE.test(t)) continue;
       seen.add(d);
@@ -2156,6 +2219,7 @@ function dlRender(animar) {
 // se va solo.
 const SX_TEXTOS = {
   popup: 'Ventana emergente bloqueada',
+  notificaciones: 'Petición de notificaciones parada',
   anchor: 'Redirección bloqueada',
   form: 'Envío a otra pestaña bloqueado',
   tabunder: 'Esta pestaña iba a cambiar de web',
@@ -2202,7 +2266,7 @@ function sxGlobo(kind, url) {
   if (ya) {
     ya.n++;
     ya.num.textContent = '×' + ya.n;
-    if (destino) ya.sub.textContent = 'Hacia ' + destino;
+    if (destino && kind !== 'notificaciones') ya.sub.textContent = 'Hacia ' + destino;
     try {
       const abs = new URL(String(url || ''), location.href).href;
       if (ya.estado && /^https?:/i.test(abs)) { ya.estado.url = abs; ya.estado.boton.title = abs.slice(0, 200); }
@@ -2218,7 +2282,9 @@ function sxGlobo(kind, url) {
   const tit = dlEl('div', 'gtit', SX_TEXTOS[kind] || 'Bloqueo de ShieldX');
   const num = dlEl('span', 'gnum', '');
   tit.append(num);
-  const sub = dlEl('div', 'gsub', destino ? 'Hacia ' + destino : 'ShieldX lo ha parado por ti');
+  const sub = dlEl('div', 'gsub', kind === 'notificaciones'
+    ? 'La web la pidió sin que pulsaras nada'
+    : (destino ? 'Hacia ' + destino : 'ShieldX lo ha parado por ti'));
   txt.append(tit, sub);
   const cerrar = dlBoton('✕', 'mini si gcerrar', () => sxQuitarGlobo(kind));
   cerrar.title = 'Cerrar';
@@ -2231,7 +2297,7 @@ function sxGlobo(kind, url) {
   let absoluta = '';
   try { absoluta = new URL(String(url || ''), location.href).href; } catch (_) {}
   let estado = null;
-  if (kind !== 'tabunder' && /^https?:/i.test(absoluta)) {
+  if (kind !== 'tabunder' && kind !== 'notificaciones' && /^https?:/i.test(absoluta)) {
     estado = { url: absoluta, boton: null };
     ir = dlBoton('Abrir', 'gir', () => {
       sxQuitarGlobo(kind);

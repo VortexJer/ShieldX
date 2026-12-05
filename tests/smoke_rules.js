@@ -120,9 +120,15 @@ comprobar('el total de reglas cabe en el limite estatico de Chrome (30.000)',
 const cleanurl = leer('rules/cleanurl.json');
 for (const r of cleanurl) {
   const quita = r.action.redirect.transform.queryTransform.removeParams;
-  const filtro = (r.condition.urlFilter || '').replace(/=$/, '');
-  comprobar(`cleanurl ${r.id}: la regla se quita a si misma del bucle (${filtro})`,
-    quita.some(p => p.toLowerCase() === filtro.toLowerCase()));
+  // urlFilter "param=" o regexFilter "[?&](a|b|c)=": todo lo que dispara la
+  // regla tiene que estar entre lo que quita.
+  const rx = r.condition.regexFilter || '';
+  const disparan = rx
+    ? (rx.match(/\(([^)]*)\)=/) || [, ''])[1].split('|').map(x => x.replace(/\\/g, ''))
+    : [(r.condition.urlFilter || '').replace(/=$/, '').replace(/^[?&]/, '')];
+  const sobran = disparan.filter(f => !f || !quita.includes(f));
+  comprobar(`cleanurl ${r.id}: la regla se quita a si misma del bucle (${disparan.length} parametro/s${sobran.length ? ', faltan: ' + sobran : ''})`,
+    sobran.length === 0);
   comprobar(`cleanurl ${r.id}: solo actua sobre la navegacion principal`,
     JSON.stringify(r.condition.resourceTypes) === JSON.stringify(['main_frame']));
 }

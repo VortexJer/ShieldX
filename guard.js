@@ -208,50 +208,154 @@
     });
   } catch (_) {}
 
-  // ── Anchors sintéticos ────────────────────────────────────────────────────
-  // El otro clásico: crear un <a target="_blank"> al vuelo y llamar a .click().
+  // ── Destino efectivo de un enlace o formulario ────────────────────────────
+  // target del propio elemento (o formtarget del botón que envía) y, si no
+  // tiene, el <base target> de la página: los pop-under ponen un
+  // <base target="_blank"> un instante para que un enlace "normal" abra
+  // pestaña nueva.
+  function targetDe(el, boton) {
+    let t = '';
+    try {
+      const ft = boton && boton.getAttribute ? boton.getAttribute('formtarget') : null;
+      const pt = el && el.getAttribute ? el.getAttribute('target') : null;
+      if (ft != null) t = ft;
+      else if (pt != null) t = pt;
+      else {
+        const b = document.querySelector && document.querySelector('base[target]');
+        if (b) t = b.getAttribute('target') || '';
+      }
+    } catch (_) {}
+    return String(t).trim().toLowerCase();
+  }
+  function esVentanaNueva(t) {
+    if (!t) return false;
+    if (t === '_self' || t === '_top' || t === '_parent') return false;
+    try { if (t === String(window.name || '').toLowerCase()) return false; } catch (_) {}
+    return true;
+  }
+  function esDescargaLocal(a) {
+    const href = String(a.href || '');
+    return (a.hasAttribute('download') || href.startsWith('blob:') || href.startsWith('data:')) &&
+           Date.now() - lastGesture < 2500;
+  }
+  // Devuelve true si hay que cortar el clic programático sobre `el`.
+  function clicProgramaticoAbreAnuncio(el) {
+    if (!enabled() || !el) return false;
+    let a = null, boton = null;
+    try {
+      a = (typeof HTMLAnchorElement !== 'undefined' && el instanceof HTMLAnchorElement) ? el
+        : (el.closest ? el.closest('a[href],area[href]') : null);
+      if (!a && el.closest) boton = el.closest('button,input[type=submit],input[type=image]');
+    } catch (_) {}
+    if (a) {
+      if (!esVentanaNueva(targetDe(a))) return false;
+      if (allowNewWindow(a.href) || esDescargaLocal(a)) return false;
+      report('anchor', a.href);
+      return true;
+    }
+    if (boton) {
+      const tipo = String(boton.getAttribute('type') || 'submit').toLowerCase();
+      const form = boton.form;
+      if (!form || (tipo !== 'submit' && tipo !== 'image')) return false;
+      const accion = boton.getAttribute('formaction') ? boton.formAction : form.action;
+      if (!esVentanaNueva(targetDe(form, boton))) return false;
+      if (allowNewWindow(accion)) return false;
+      report('form', accion);
+      return true;
+    }
+    return false;
+  }
+
+  // ── Clics sintéticos ──────────────────────────────────────────────────────
+  // El clásico: crear un <a target="_blank"> al vuelo y llamar a .click().
+  // Un <a> SIN target nuevo navega en esta pestaña (botones "Descargar" o
+  // "Continuar" que primero hablan con el servidor) y no se toca.
   const nativeClick = HTMLElement.prototype.click;
   try {
     HTMLElement.prototype.click = function click() {
-      if (enabled() && this instanceof HTMLAnchorElement) {
-        // Solo cuenta lo que abre una pestaña NUEVA. Un <a> sin target creado
-        // al vuelo navega en esta misma pestaña (botones "Descargar" o
-        // "Continuar" que primero hablan con el servidor): bloquearlo dejaba
-        // el botón muerto, y location.href hace lo mismo sin poder pararse.
-        const target = (this.getAttribute('target') || '').toLowerCase();
-        const nueva = target === '_blank' ||
-                      (target && !['_self', '_top', '_parent'].includes(target) &&
-                       target !== String(window.name || '').toLowerCase());
-        if (nueva && !allowNewWindow(this.href)) {
-          // Descarga programática legítima: el botón "Exportar" que crea un
-          // <a download> o un blob:/data: al vuelo. No es el vector del
-          // pop-under, que necesita navegar a un dominio http de spam.
-          const href = String(this.href || '');
-          const descarga = this.hasAttribute('download') ||
-                           href.startsWith('blob:') || href.startsWith('data:');
-          if (!(descarga && Date.now() - lastGesture < 2500)) {
-            report('anchor', this.href);
-            return;
-          }
-        }
-      }
+      if (clicProgramaticoAbreAnuncio(this)) return;
       return nativeClick.apply(this, arguments);
+    };
+  } catch (_) {}
+  // La variante: el mismo enlace, pero con dispatchEvent(new MouseEvent('click')).
+  // Solo mira eventos 'click' que no vienen del usuario: los de verdad no
+  // pasan por aquí.
+  try {
+    const nativeDispatch = EventTarget.prototype.dispatchEvent;
+    EventTarget.prototype.dispatchEvent = function dispatchEvent(ev) {
+      if (ev && ev.type === 'click' && this && this.nodeType === 1 &&
+          clicProgramaticoAbreAnuncio(this)) {
+        return false;
+      }
+      return nativeDispatch.apply(this, arguments);
     };
   } catch (_) {}
 
   // ── Formularios a otra pestaña ────────────────────────────────────────────
+  function envioBloqueado(form, boton) {
+    if (!enabled()) return false;
+    if (!esVentanaNueva(targetDe(form, boton))) return false;
+    const accion = boton && boton.getAttribute && boton.getAttribute('formaction') ? boton.formAction : form.action;
+    if (allowNewWindow(accion)) return false;
+    report('form', accion);
+    return true;
+  }
   const nativeSubmit = HTMLFormElement.prototype.submit;
   try {
     HTMLFormElement.prototype.submit = function submit() {
-      if (enabled()) {
-        const target = (this.getAttribute('target') || '').toLowerCase();
-        if (target === '_blank' && !allowNewWindow(this.action)) {
-          report('form', this.action);
-          return;
-        }
-      }
+      if (envioBloqueado(this, null)) return;
       return nativeSubmit.apply(this, arguments);
     };
+  } catch (_) {}
+  try {
+    const nativeRequestSubmit = HTMLFormElement.prototype.requestSubmit;
+    if (nativeRequestSubmit) {
+      HTMLFormElement.prototype.requestSubmit = function requestSubmit(boton) {
+        if (envioBloqueado(this, boton || null)) return;
+        return nativeRequestSubmit.apply(this, arguments);
+      };
+    }
+  } catch (_) {}
+
+  // ── Permiso de notificaciones sin pedirlo tú ──────────────────────────────
+  // Las redes de "push ads" piden el permiso nada más cargar (o lo esconden
+  // tras un "pulsa Permitir para ver el vídeo") y luego te mandan anuncios al
+  // escritorio aunque cierres la web. Solo se deja pedir tras un clic tuyo
+  // sobre un control real (el botón "Activar avisos" de tu correo o de tu
+  // banco). Si no, la página recibe "default", como si hubieras cerrado el
+  // cuadro, y nada se rompe.
+  function permisoPedidoPorTi() {
+    if (!enabled()) return true;
+    return gestureStrength() >= 1 && Date.now() - lastGesture <= MARGEN[2];
+  }
+  try {
+    if (window.Notification && typeof Notification.requestPermission === 'function') {
+      const nativoPermiso = Notification.requestPermission;
+      Notification.requestPermission = function requestPermission(cb) {
+        if (!permisoPedidoPorTi()) {
+          report('notificaciones', location.href);
+          const r = Notification.permission === 'granted' ? 'granted' : 'default';
+          if (typeof cb === 'function') { try { cb(r); } catch (_) {} }
+          return Promise.resolve(r);
+        }
+        return nativoPermiso.apply(this, arguments);
+      };
+    }
+  } catch (_) {}
+  try {
+    if (window.PushManager && PushManager.prototype.subscribe) {
+      const nativoSub = PushManager.prototype.subscribe;
+      PushManager.prototype.subscribe = function subscribe() {
+        // Con el permiso ya concedido antes no hay cuadro que colar: se deja.
+        let concedido = false;
+        try { concedido = Notification.permission === 'granted'; } catch (_) {}
+        if (!concedido && !permisoPedidoPorTi()) {
+          report('notificaciones', location.href);
+          return Promise.reject(new DOMException('Registration failed - permission denied', 'NotAllowedError'));
+        }
+        return nativoSub.apply(this, arguments);
+      };
+    }
   } catch (_) {}
 
   // ── Sobre la navegación forzada por location ──────────────────────────────
