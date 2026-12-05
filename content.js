@@ -138,7 +138,8 @@ let cookieSettingsUntil = 0;
 // Limpieza de restos: hasta cuándo se siguen buscando velos y bloqueos de
 // scroll tras haber quitado un banner o un muro, y qué se tocó para deshacerlo.
 let limpiezaHasta = 0;
-let cajasVaciasDesde = 0;     // tras 'load' + 3 s: huecos de anuncio que nunca se llenaron
+let cajasVaciasDesde = 0;
+let pasadasCajasNombradas = 0;   // 3 pasadas: a los 3, 7 y 11 s de 'load'     // tras 'load' + 3 s: huecos de anuncio que nunca se llenaron
 let huerfanasDesde = 0;          // tras 'load': se miran bloqueos sin dueño
 const restosVecinos = new Set(); // padres de lo ocultado: ahí suele estar el velo
 const cambiosPagina = [];        // [el, prop, valorPrevio, prioridadPrevia] | [el, 'inert']
@@ -197,6 +198,7 @@ const STRONG_SELECTORS = [
   'div[id*="google_ads"]', 'div[id*="google-ads"]',
   '#adsense', '#adsense-top', '#adsense-bottom',
   '[data-ad-slot]', '[data-ad-client]', '[data-gpt-ad]', '[data-dfp]',
+  'div[id^="div-gpt-ad"]', 'div[id^="google_ads_iframe"]',
   // Huecos de Google Publisher Tag: la ruta de la unidad la declara la web y
   // data-google-query-id lo pone GPT al servir el anuncio.
   '[data-ad-unit-path]', '[data-google-query-id]',
@@ -226,6 +228,11 @@ const STRONG_SELECTORS = [
 // (direcciones, secciones de tienda, artículos), así que aquí no se ocultan a
 // ciegas y nunca se meten en la hoja de estilo.
 const WEAK_SELECTORS = [
+  // Etiqueta de accesibilidad del hueco (Twitch, webs con buena a11y). Con
+  // guarda: solo si dentro hay iframe, imagen o enlace.
+  '[aria-label="Advertisement"]', '[aria-label="Advertising"]', '[aria-label="Publicidad"]',
+  '[aria-label="Anuncio"]', '[aria-label="Werbung"]', '[aria-label="Publicité"]',
+  '[data-a-target$="-ad-slot"]',
   '#ad', '#ads', '#ad-top', '#ad-bottom', '#ad-left', '#ad-right',
   '#ad-wrap', '#ad-wrapper', '#ad-container', '#ad-header', '#ad-footer',
   '#ads-top', '#ads-bottom', '#top-ad', '#bottom-ad', '#right-ad', '#left-ad',
@@ -629,6 +636,10 @@ function sweep() {
   if (cajasVaciasDesde && Date.now() >= cajasVaciasDesde) {
     removed += plegarCajasVacias();
     removed += iframesDeAnuncioVacios();
+    if (pasadasCajasNombradas < 3 && Date.now() >= cajasVaciasDesde + pasadasCajasNombradas * 4000) {
+      pasadasCajasNombradas++;
+      removed += cajasDeAnuncioVacias();
+    }
   }
 
   // Webs con el DOM cifrado: lo que el traductor de la página casó con
@@ -1063,6 +1074,12 @@ const COOKIE_TEXT = /cookie|consent|gdpr|rgpd|privacidad|privacy/;
 const TCF_RE = /store and\/or access information|almacenar (?:y\/)?o acceder a (?:la )?informaci[oó]n|stocker et\/ou acc[eé]der|speichern und\/oder abrufen|legitimate interest|inter[eé]s leg[ií]timo|int[eé]r[eê]t l[eé]gitime|berechtigte[ns]? interesse|\d{2,4} (?:partners|socios|partenaires|partner)/;
 const DIALOG_COOKIE_RE = /\bcookies?\b|\bgdpr\b|\brgpd\b|consentimiento/;
 const DIALOG_ACTION_RE = /aceptar|acepto|accept|agree|consent|rechazar|reject|configurar|preferencias|preferences|manage/;
+function esFormularioDeUsuario(el) {
+  try {
+    return !!el.querySelector('input[type="password"],input[type="email"],input[type="tel"],input[type="search"],' +
+      'input[type="text"],input:not([type]),textarea,select');
+  } catch (_) { return false; }
+}
 const BOTON_CONSENTIR_RE = /\b(aceptar|acepto|accept|agree|allow|consent|rechazar|reject|deny|decline|accepter|refuser|akzeptieren|ablehnen|accetta|rifiuta)/;
 
 // Iframes de CMP (Sourcepoint, Quantcast, TrustArc…): el banner vive en un
@@ -1278,6 +1295,9 @@ function skipCookies() {
       const t = textoVisible(d);
       if (t.length > 6000) continue;
       if (!(DIALOG_COOKIE_RE.test(t) || TCF_RE.test(t)) || !DIALOG_ACTION_RE.test(t)) continue;
+      // Un formulario (login, registro, contacto) que enlaza "privacidad y
+      // cookies" y tiene un "Aceptar" no es un banner: es del usuario.
+      if (esFormularioDeUsuario(d)) { d.setAttribute('data-sx-cookie', '0'); continue; }
       seen.add(d);
     }
   } catch (_) {}
@@ -1802,6 +1822,37 @@ function iframesDeAnuncioVacios() {
     if (!vacio) continue;
     hide(f);
     paso(() => plegarCajas(f));
+    n++;
+  }
+  return n;
+}
+
+// Cajas con nombre INEQUÍVOCO de anuncio ("v-adv", "ad-slot", "publicidad",
+// "AdContainer") que, pasada la carga, no enseñan nada: el anuncio no llegó y
+// solo queda el hueco con su altura reservada (ABC). Lista más estricta que
+// CAJA_ANUNCIO_RE: sin "banner", "sky", "skin", "sponsor"… que también usan
+// los bloques de la web.
+const CAJA_ANUNCIO_ESTRICTA_RE =
+  /(?:^|[-_\s])(?:ad|ads|adv|advert|adverts|advertisement|advertising|adslot|ad-slot|adunit|ad-unit|adbox|ad-box|adwrap|ad-wrap|ad-container|ad-wrapper|publicidad|anuncio|anuncios|dfp|gpt-ad)(?:$|[-_\s\d])/i;
+function cajasDeAnuncioVacias() {
+  let n = 0;
+  let nodos;
+  try {
+    nodos = document.querySelectorAll('div[class*="ad" i]:not([data-sx]),div[id*="ad" i]:not([data-sx]),' +
+      'aside[class*="ad" i]:not([data-sx]),div[class*="publi" i]:not([data-sx]),div[class*="anuncio" i]:not([data-sx])');
+  } catch (_) { return 0; }
+  for (const el of nodos) {
+    const nombre = (el.id || '') + ' ' + (typeof el.className === 'string' ? el.className : '');
+    if (!CAJA_ANUNCIO_ESTRICTA_RE.test(nombre) && !CAJA_ANUNCIO_CAMEL_RE.test(nombre)) continue;
+    if (el.closest('[data-sx="1"]')) continue;
+    let r;
+    try { r = el.getBoundingClientRect(); } catch (_) { continue; }
+    if (r.height < 50 || r.width < 50 || r.height > 1200) continue;
+    if (textoVisible(el).length > 15) continue;          // como mucho la etiqueta "Publicidad"
+    if (el.querySelector('input,textarea,select,button,video')) continue;
+    if (!sinNadaVisible(el)) continue;
+    hide(el);
+    paso(() => plegarCajas(el));
     n++;
   }
   return n;

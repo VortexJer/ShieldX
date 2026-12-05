@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>ShieldX — falsos positivos</title>
+<style>
+body{font:15px system-ui;margin:0;padding:70px 20px 20px}
+.box{border:1px solid #ccc;padding:10px;margin:8px 0;min-height:40px}
+header.top{position:fixed;top:0;left:0;right:0;height:50px;background:#223;color:#fff;padding:12px;z-index:10}
+</style></head><body>
+<!-- Cada elemento LEGÍTIMO lleva data-fp; cada anuncio de control lleva data-ad-ctrl.
+     Tras la carga, window.informe() dice qué se ocultó. -->
+<header class="top" data-fp="cabecera-fija">Cabecera fija de la web · <a href="/ok.html">Inicio</a></header>
+
+<h1>Página de pruebas</h1>
+
+<!-- Nombres con "ad" dentro de otra palabra -->
+<div class="box header-content" data-fp="header-content">header-content</div>
+<div class="box shadow-card" data-fp="shadow">shadow-card con texto</div>
+<div class="box read-more" data-fp="read-more">read-more</div>
+<div class="box add-to-cart" data-fp="add-to-cart"><button>Añadir al carrito</button></div>
+<div class="box admin-panel" data-fp="admin">Panel de admin</div>
+<div class="box loader-wrap" data-fp="loader">loader-wrap</div>
+<div class="box badge-new" data-fp="badge">badge-new</div>
+<div class="box thread-list" data-fp="thread">thread-list: hilo 1, hilo 2</div>
+<div class="box download-area" data-fp="download"><a href="/file.bin" download>Descargar el PDF</a></div>
+<div class="box uploads" data-fp="uploads">uploads</div>
+<div class="box roadmap" data-fp="roadmap">roadmap 2027</div>
+<div class="box address" data-fp="address">Calle Mayor 1, Madrid</div>
+<div class="box leaderboard-scores" data-fp="leaderboard-juego"><ol><li>Ana 120</li><li>Luis 98</li><li>Eva 80</li></ol></div>
+<div id="ad-hoc-notes" class="box" data-fp="ad-hoc">Notas ad hoc del equipo</div>
+<div class="box AddressForm" data-fp="AddressForm"><input placeholder="Dirección"></div>
+<div class="box HeadingAdmin" data-fp="HeadingAdmin">HeadingAdmin</div>
+<div class="box banner-info" data-fp="banner-aviso">Aviso: mantenimiento el sábado de 2 a 4.</div>
+<div class="box promo-banner" data-fp="promo-texto">Tu pedido se ha guardado correctamente.</div>
+<div class="box sponsor-list" data-fp="patrocinadores-evento"><h3>Patrocinadores del congreso</h3><p>Gracias a la Universidad, al Ayuntamiento y a la Fundación por hacerlo posible. Lista completa en el programa del evento, con horarios y salas.</p></div>
+<article class="box" data-fp="articulo-publicidad"><h3>Cómo funciona la publicidad en internet</h3><p>Advertisement, publicidad y anuncios: un artículo que habla de ellos no es un anuncio. Este texto es largo a propósito para parecer contenido editorial normal, con varias frases.</p></article>
+<p class="box" data-fp="etiqueta-ad-en-texto">El cliente dijo «ad» en la reunión y nadie entendió.</p>
+
+<!-- Componentes y atributos -->
+<div class="box" data-testid="address-card" data-fp="testid-address">data-testid=address-card</div>
+<div class="box" data-component="header-slot" data-fp="component-header">data-component=header-slot</div>
+<div class="box" data-track="nav" data-fp="data-track">data-track=nav</div>
+<img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='250'%3E%3Crect width='300' height='250' fill='%2399c'/%3E%3C/svg%3E" width="300" height="250" alt="foto de producto" data-fp="foto-300x250">
+<iframe src="/ok.html" width="300" height="250" data-fp="iframe-propio-300x250"></iframe>
+<iframe srcdoc="<p>Mapa interactivo de la tienda</p>" width="728" height="90" data-fp="iframe-srcdoc-728x90"></iframe>
+<div class="box" data-fp="video-propio"><video width="320" height="180" controls src=""></video></div>
+
+<!-- Diálogos legítimos -->
+<dialog open data-fp="dialog-no-modal" style="position:static">Widget: encuesta rápida</dialog>
+<div role="dialog" aria-modal="true" data-fp="modal-login" style="position:fixed;right:20px;bottom:20px;width:320px;background:#fff;border:1px solid #888;padding:12px;z-index:50">
+  <h3>Inicia sesión</h3><input type="email" placeholder="Correo"><input type="password" placeholder="Contraseña">
+  <button>Aceptar</button> <a href="/privacy">Política de privacidad y cookies</a>
+</div>
+<div class="box cookie-recipes" data-fp="recetas-cookies"><h3>Recetas de cookies</h3><p>Cookies de chocolate: acepta la masa cuando esté fría. Necesitas 200 g de harina y 100 g de mantequilla. Hornea 12 minutos.</p></div>
+<footer class="box" data-fp="pie-cookies">© 2026 · <a href="/cookies">Configurar cookies</a> · <a href="/privacidad">Privacidad</a></footer>
+<div class="box" data-fp="ajustes-privacidad" id="cookie-settings-page"><h3>Tus ajustes de privacidad</h3><label><input type="checkbox"> Analítica</label><label><input type="checkbox"> Publicidad personalizada</label><button>Guardar</button></div>
+
+<!-- Chat de soporte fijo, toast y barra inferior -->
+<div data-fp="chat-soporte" style="position:fixed;right:20px;bottom:200px;width:60px;height:60px;border-radius:50%;background:#2a6;z-index:40" title="Chat"></div>
+<div data-fp="barra-carrito" style="position:fixed;left:0;right:0;bottom:0;height:56px;background:#eee;z-index:30">Total: 23,90 € <button>Pagar</button></div>
+
+<!-- Velo de carga legítimo con spinner que se va solo -->
+<div id="spinner-velo" data-fp-temp style="position:fixed;inset:0;background:rgba(255,255,255,.6);z-index:5"></div>
+
+<!-- ===== CONTROLES: estos SÍ deben ocultarse ===== -->
+<ins class="adsbygoogle" data-ad-client="ca-pub-1" style="display:block;width:300px;height:250px;background:#fcc" data-ad-ctrl="adsense"></ins>
+<div id="div-gpt-ad-123" style="width:728px;height:90px;background:#fcc" data-ad-ctrl="gpt"></div>
+<div class="ad-container" style="width:300px;height:250px;background:#fcc" data-ad-ctrl="ad-container"><a href="https://example.com/click"><img width="300" height="250" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='250'/%3E"></a></div>
+<div class="box" data-ad-ctrl="hueco-etiqueta" id="ad-slot-top" style="min-height:250px"><span>Advertisement</span></div>
+
+<script>
+setTimeout(() => document.getElementById('spinner-velo').remove(), 1500);
+function oculto(e) {
+  if (!e.isConnected) return 'quitado';
+  const s = getComputedStyle(e);
+  if (e.getAttribute('data-sx') === '1' || e.getAttribute('data-sx-cookie') === '1') return 'marcado';
+  if (s.display === 'none' || s.visibility === 'hidden') return 'oculto';
+  if (e.offsetWidth === 0 && e.offsetHeight === 0 && e.tagName !== 'DIALOG') return 'sin tamaño';
+  let p = e.parentElement;
+  while (p) { if (p.getAttribute('data-sx') === '1') return 'padre oculto'; p = p.parentElement; }
+  return '';
+}
+window.informe = () => {
+  const fp = [...document.querySelectorAll('[data-fp]')].map(e => [e.dataset.fp, oculto(e)]).filter(x => x[1]);
+  const ctrl = [...document.querySelectorAll('[data-ad-ctrl]')].map(e => [e.dataset.adCtrl, oculto(e)]);
+  const html = getComputedStyle(document.documentElement).overflow + '/' + getComputedStyle(document.body).overflow;
+  return { falsosPositivos: fp, controles: ctrl.filter(x => !x[1]).map(x => 'NO OCULTO: ' + x[0]),
+           totalLegitimos: document.querySelectorAll('[data-fp]').length, scroll: html };
+};
+</script>
+</body></html>

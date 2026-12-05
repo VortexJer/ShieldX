@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>ShieldX — aperturas legítimas</title>
+<style>body{font:16px system-ui;padding:20px}.b{display:block;margin:14px 0;padding:12px 18px;font-size:18px;width:420px;border:1px solid #666;background:#eef;cursor:pointer}</style>
+</head><body>
+<h1>Aperturas legítimas (todas deben funcionar)</h1>
+<!-- localhost -> 127.0.0.1 es OTRO sitio para el navegador -->
+<a id="l1" class="b" href="http://127.0.0.1:8099/ok.html?caso=enlace-blank" target="_blank">1. Enlace target=_blank a otro sitio</a>
+<button id="l2" class="b" onclick="r('open-boton', window.open('http://127.0.0.1:8099/ok.html?caso=open-boton','_blank'))">2. window.open en un botón</button>
+<button id="l3" class="b" onclick="setTimeout(()=>r('oauth-retraso', window.open('http://127.0.0.1:8099/ok.html?caso=oauth','oauth','width=500,height=600')),2000)">3. Popup OAuth tras 2 s (fetch al servidor)</button>
+<div id="l4" class="b" role="button" tabindex="0" onclick="r('div-boton', window.open('http://127.0.0.1:8099/ok.html?caso=div-boton'))">4. Botón hecho con un &lt;div&gt;</div>
+<form id="l5" action="http://127.0.0.1:8099/ok.html" target="_blank" method="get"><input type="hidden" name="caso" value="form-blank"><button class="b">5. Formulario con target=_blank</button></form>
+<a id="l6" class="b" href="http://127.0.0.1:8099/ok.html?caso=mismo-tab">6. Enlace normal a otro sitio (misma pestaña)</a>
+<pre id="out"></pre>
+<script>
+const res = {};
+function r(k, w) { res[k] = w ? 'abierta' : 'BLOQUEADA'; document.getElementById('out').textContent = JSON.stringify(res, null, 1); }
+window.resultados = () => res;
+</script>
+</body></html>
