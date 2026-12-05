@@ -197,6 +197,14 @@ const STRONG_SELECTORS = [
   'div[id*="google_ads"]', 'div[id*="google-ads"]',
   '#adsense', '#adsense-top', '#adsense-bottom',
   '[data-ad-slot]', '[data-ad-client]', '[data-gpt-ad]', '[data-dfp]',
+  // Huecos de Google Publisher Tag: la ruta de la unidad la declara la web y
+  // data-google-query-id lo pone GPT al servir el anuncio.
+  '[data-ad-unit-path]', '[data-google-query-id]',
+  // Anuncios de Amazon (APE/SafeFrame): IMDb, Amazon y webs con su red.
+  '[data-ad-details]', 'div[id^="ape_"][id$="_placement"]', 'iframe[id^="ape_"][id$="_iframe"]',
+  // Marcado de componentes (React/Next): BBC, The Guardian, etc.
+  '[data-testid="ad-unit"]', '[data-testid="ad-slot"]', '[data-component="ad-slot"]',
+  '[data-component="ad-unit"]', '[data-component="advert"]',
   '.dfp-ad', '.dfp-slot', '.dfp-unit',
   // iframes de redes publicitarias
   'iframe[src*="doubleclick"]', 'iframe[src*="googlesyndication"]',
@@ -1068,9 +1076,12 @@ function isVisible(el) {
 }
 
 function textoVisible(el) {
-  let t = '';
-  try { t = typeof el.innerText === 'string' ? el.innerText : ''; } catch (_) {}
-  if (!t) t = el.textContent || '';
+  // innerText vacío es una respuesta válida (solo hay scripts o huecos): caer
+  // a textContent metería el código de los <script> como si fuera texto.
+  // Solo sin innerText (fuera de un navegador) se usa textContent.
+  let t;
+  try { t = el.innerText; } catch (_) {}
+  if (typeof t !== 'string') t = el.textContent || '';
   return normalizeText(t);
 }
 
@@ -1722,6 +1733,22 @@ function desactivarModoSinAnuncios() {
 // de publicidad y ya no le queda nada visible dentro.
 const CAJA_ANUNCIO_RE =
   /(?:^|[-_\s])(?:ad|ads|adv|advert\w*|adslot|adunit|adbox|adwrap\w*|banner\w*|billboard|leaderboard|skyscraper|sky|skin|takeover|megabanner|robapaginas|publi\w*|anuncio\w*|sponsor\w*|dfp|gpt|commercial)(?:$|[-_\s\d])/i;
+// Nombres de CSS modules / camelCase: "DesktopAdhesionAdSlot_shell__2Z9Nh",
+// "TopAdContainer". "Ad" con mayúscula entre palabras (no "Add", "Admin").
+const CAJA_ANUNCIO_CAMEL_RE = /(?:^|[a-z_\s-])(?:Ad|Ads|Adhesion|Advert\w*)(?=[A-Z_\s-]|$)/;
+function nombreDeAnuncio(nombre) {
+  return CAJA_ANUNCIO_RE.test(nombre) || CAJA_ANUNCIO_CAMEL_RE.test(nombre) || /(?:^|[-_\s])adhesion/i.test(nombre);
+}
+// El botón "×" de la propia caja del anuncio no es contenido que salvar.
+function esBotonCerrar(h) {
+  const b = (h.tagName === 'BUTTON' || h.getAttribute('role') === 'button') ? h
+    : (h.children.length === 1 && (h.children[0].tagName === 'BUTTON' || h.children[0].getAttribute('role') === 'button')) ? h.children[0] : null;
+  if (!b) return false;
+  let t = '';
+  try { t = (b.innerText || '').trim(); } catch (_) {}
+  const etiqueta = (b.getAttribute('aria-label') || b.getAttribute('title') || '').toLowerCase();
+  return t.length <= 1 || /^(close|cerrar|×|x|✕)$/i.test(t) || /close|cerrar|dismiss|fermer|schlie/.test(etiqueta);
+}
 const ETIQUETA_ANUNCIO_RE = /^(publicidad|anuncio|advertisement|advertising|ad|ads|sponsored|patrocinado|werbung|publicité)$/i;
 
 function sinNadaVisible(el) {
@@ -1729,6 +1756,7 @@ function sinNadaVisible(el) {
     if (h.getAttribute('data-sx') === '1') continue;
     if (h.tagName === 'SCRIPT' || h.tagName === 'STYLE' || h.tagName === 'NOSCRIPT') continue;
     if (!isVisible(h)) continue;
+    if (esBotonCerrar(h)) continue;
     // Texto visible: un <script> en línea dentro del hueco no es contenido.
     let t = '';
     try { t = typeof h.innerText === 'string' ? h.innerText : (h.textContent || ''); } catch (_) {}
@@ -1762,7 +1790,7 @@ function plegarCajasVacias() {
       const nombre = (p.id || '') + ' ' + (typeof p.className === 'string' ? p.className : '');
       // En una web con el DOM cifrado los nombres no se pueden leer: basta la
       // etiqueta "Advertisement" y una caja sin nada más dentro.
-      if (!CAJA_ANUNCIO_RE.test(nombre) && !cifrado) continue;
+      if (!nombreDeAnuncio(nombre) && !cifrado) continue;
       // Texto VISIBLE: el <script> en línea que pide el anuncio no cuenta.
       if (textoVisible(p).length > 40) break;
       let alto = 0;
@@ -1782,12 +1810,22 @@ function plegarCajas(oculto) {
   let cifrado = false;
   try { cifrado = document.documentElement.getAttribute('data-sx-cifrado') === '1'; } catch (_) {}
   let p = oculto.parentElement;
-  for (let i = 0; p && i < 3; i++, p = p.parentElement) {
+  for (let i = 0; p && i < 6; i++, p = p.parentElement) {
     if (p === document.body || p === document.documentElement || STRUCTURAL.has(p.tagName)) return;
     if (p.hasAttribute('data-sx')) return;
     const nombre = (p.id || '') + ' ' + (typeof p.className === 'string' ? p.className : '');
-    if (!CAJA_ANUNCIO_RE.test(nombre) && !cifrado) continue;   // envoltorio neutro: se sigue subiendo
-    if ((p.textContent || '').trim().length > 40) return;
+    // Envoltorio neutro ("nas-slot", "cornerstone_slot" de IMDb): si dentro
+    // ya solo queda el anuncio oculto más etiquetas, scripts o fondos vacíos,
+    // existía para reservarle el hueco y se pliega con él. Con tamaño de
+    // anuncio: una sección grande que aún no ha cargado no se toca.
+    let neutroVacio = false;
+    if (!nombreDeAnuncio(nombre) && !cifrado) {
+      let r = null;
+      try { r = p.getBoundingClientRect(); } catch (_) {}
+      neutroVacio = !!r && r.height <= 700 && r.width <= 1300;
+      if (!neutroVacio) continue;
+    }
+    if (textoVisible(p).length > 40) return;
     if (!sinNadaVisible(p)) return;
     hide(p);
   }
