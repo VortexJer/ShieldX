@@ -626,7 +626,10 @@ function sweep() {
 
   // Huecos reservados para un anuncio que nunca llegó (lo cortó la red): la
   // caja con su etiqueta "Advertisement" y su min-height sigue ahí, vacía.
-  if (cajasVaciasDesde && Date.now() >= cajasVaciasDesde) removed += plegarCajasVacias();
+  if (cajasVaciasDesde && Date.now() >= cajasVaciasDesde) {
+    removed += plegarCajasVacias();
+    removed += iframesDeAnuncioVacios();
+  }
 
   // Webs con el DOM cifrado: lo que el traductor de la página casó con
   // nuestros selectores (lo marca guard.js, ver traducirSelectores).
@@ -1770,6 +1773,38 @@ function sinNadaVisible(el) {
     }
   }
   return true;
+}
+
+// SafeFrames y huecos de subasta (Prebid/GPT): un <iframe> about:blank del
+// tamaño exacto de un formato publicitario IAB que, pasada la carga, sigue
+// vacío porque la red cortó el anuncio. Por el tamaño y el vacío, sin nombres.
+const TAMANOS_IAB = new Set(['728x90', '970x90', '970x250', '300x250', '336x280', '300x600',
+  '160x600', '120x600', '320x50', '320x100', '468x60', '250x250', '300x50', '980x120']);
+function iframesDeAnuncioVacios() {
+  let n = 0;
+  let nodos;
+  try { nodos = document.querySelectorAll('iframe:not([data-sx])'); } catch (_) { return 0; }
+  for (const f of nodos) {
+    const src = f.getAttribute('src') || '';
+    if (src && !/^about:blank/i.test(src) && !/^javascript:/i.test(src)) continue;
+    let ancho = 0, alto = 0;
+    try { const r = f.getBoundingClientRect(); ancho = Math.round(r.width); alto = Math.round(r.height); } catch (_) { continue; }
+    if (!TAMANOS_IAB.has(ancho + 'x' + alto)) continue;
+    let vacio = false;
+    try {
+      const d = f.contentDocument;
+      if (!d || !d.body) continue;
+      // Ni texto ni nada visible: solo los <script> que iban a pedir el anuncio.
+      vacio = !(d.body.innerText || '').trim() &&
+        ![...d.body.querySelectorAll('img,video,canvas,iframe,svg,a[href],input,button')]
+          .some(x => x.getBoundingClientRect().width > 2);
+    } catch (_) { continue; }   // de otro origen: no se puede mirar, no se toca
+    if (!vacio) continue;
+    hide(f);
+    paso(() => plegarCajas(f));
+    n++;
+  }
+  return n;
 }
 
 function plegarCajasVacias() {
