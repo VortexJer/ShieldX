@@ -1,0 +1,19 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><title>Cebos y diálogos con desplegable</title>
+<!-- "ve" = debe seguir como está; "oculta" = ShieldX debe quitarlo. -->
+<style>.fuera{position:absolute;left:-3000px;top:0;width:300px;height:90px}[role=dialog]{position:relative;width:520px;padding:16px;border:1px solid}</style>
+<h1>Página</h1><p>Texto de la página para que haya algo detrás.</p>
+<div class="ad-banner fuera" data-ve="cebo por clase"></div>
+<div class="ad-banner" style="width:300px;height:250px;background:#fcc" data-oculta="anuncio en pantalla"><img width="300" height="250" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E"></div>
+<ins class="adsbygoogle" id="entra" style="position:absolute;left:-1000px;top:400px;width:300px;height:250px;background:#fcc" data-oculta="vacío que luego entra en pantalla"></ins>
+<div role="dialog" data-oculta="cookies con selector de idioma"><select aria-label="Idioma"><option>Español<option>English</select><h2>¿Permitir el uso de cookies en este navegador?</h2><p>Usamos cookies para ofrecer contenido.</p><input type="checkbox"><div role="button">Permitir todas las cookies</div><div role="button">Rechazar cookies opcionales</div></div>
+<div role="dialog" data-ve="formulario con desplegable"><h2>Tus preferencias de envío</h2><select><option>Casa<option>Oficina</select><p>Al aceptar usamos cookies para recordar la dirección.</p><button>Aceptar</button></div>
+<div role="dialog" data-ve="registro"><h2>Crea tu cuenta</h2><input type="email"><select><option>España</select><p>Consulta el uso de cookies.</p><button>Aceptar cookies y registrarme</button></div>
+<script>
+let cebo='no se vio';
+addEventListener('load',()=>{const d=document.createElement('div');d.className='ad-banner superbanner ads rectangle ad-wrapper';d.style.cssText='width:100px;height:100px;position:absolute;left:-1000px;top:-1000px;visibility:visible';document.body.append(d);
+ const o=()=>getComputedStyle(d).display==='none'||!d.offsetHeight;const ya=o();setTimeout(()=>{cebo=(ya||o())?'DELATA':'bien';d.remove()},1500);
+ setTimeout(()=>{entra.style.left='20px'},1700)});
+function resultado(){const o=e=>getComputedStyle(e).display==='none'||!e.offsetHeight;
+ const mal=[...document.querySelectorAll('[data-ve]')].filter(o).map(e=>'oculto de más: '+e.dataset.ve).concat([...document.querySelectorAll('[data-oculta]')].filter(e=>!o(e)).map(e=>'sigue a la vista: '+e.dataset.oculta));
+ return 'cebo de script '+cebo+'; '+(mal.length?mal.join(' | '):'todo como debe')}
+</script></html>

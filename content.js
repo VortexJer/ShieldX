@@ -568,6 +568,23 @@ function hide(el) {
   el.style.setProperty('overflow', 'hidden', 'important');
 }
 
+// Un elemento vacío colocado fuera de la página (left:-1000px) no lo ve nadie:
+// ocultarlo no quita ningún anuncio. Suele ser el cebo con el que una web mira
+// si hay bloqueador (Bild echaba a otra página por esto). No se marca: si más
+// tarde se llena o entra en pantalla, la siguiente pasada lo oculta.
+function vacioFueraDePantalla(el) {
+  try {
+    if (el.children.length || (el.textContent || '').trim()) return false;
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height) return false;
+    if (r.right + (window.scrollX || 0) > 0 && r.bottom + (window.scrollY || 0) > 0) return false;
+    const p = getComputedStyle(el).position;
+    return p === 'absolute' || p === 'fixed';
+  } catch (_) { return false; }
+}
+// Lo mismo para la hoja de estilos, que no puede medir: solo posiciones de -999 o más.
+const CSS_NO_FUERA = ':not(:empty[style*="-999"]):not(:empty[style*="-1000"])';
+
 function unhide(el) {
   const prev = HIDE_STORE.get(el);
   for (const p of HIDE_PROPS) el.style.removeProperty(p);
@@ -610,7 +627,7 @@ function sweep() {
 
   if (strongQuery) {
     for (const el of document.querySelectorAll(strongQuery)) {
-      if (el.hasAttribute('data-sx')) continue;
+      if (el.hasAttribute('data-sx') || vacioFueraDePantalla(el)) continue;
       hide(el);
       if (domReady) paso(() => plegarCajas(el));
       removed++;
@@ -621,7 +638,7 @@ function sweep() {
   // legítimo aún está vacío y la guardia lo confundiría con un anuncio.
   if (domReady && weakQuery) {
     for (const el of document.querySelectorAll(weakQuery)) {
-      if (el.hasAttribute('data-sx')) continue;
+      if (el.hasAttribute('data-sx') || vacioFueraDePantalla(el)) continue;
       if (isSafeToHide(el)) { hide(el); paso(() => plegarCajas(el)); removed++; }
       else el.setAttribute('data-sx', '0');
     }
@@ -977,7 +994,7 @@ function injectCSS() {
   const style = document.createElement('style');
   style.id = CSS_ID;
   style.textContent = strongQuery
-    ? strongQuery + '{display:none!important;visibility:hidden!important;' +
+    ? ':is(' + strongQuery + ')' + CSS_NO_FUERA + '{display:none!important;visibility:hidden!important;' +
       'height:0!important;min-height:0!important;overflow:hidden!important;' +
       'pointer-events:none!important}'
     : '';
@@ -1134,10 +1151,19 @@ const COOKIE_TEXT = /cookie|consent|gdpr|rgpd|privacidad|privacy/;
 const TCF_RE = /store and\/or access information|almacenar (?:y\/)?o acceder a (?:la )?informaci[oó]n|stocker et\/ou acc[eé]der|speichern und\/oder abrufen|legitimate interest|inter[eé]s leg[ií]timo|int[eé]r[eê]t l[eé]gitime|berechtigte[ns]? interesse|\d{2,4} (?:partners|socios|partenaires|partner)/;
 const DIALOG_COOKIE_RE = /\bcookies?\b|\bgdpr\b|\brgpd\b|consentimiento/;
 const DIALOG_ACTION_RE = /aceptar|acepto|accept|agree|consent|rechazar|reject|configurar|preferencias|preferences|manage/;
+const BOTON_COOKIES_RE = /\b(acepta|permit|rechaz|allow|accept|reject|decline|refus|autoris|akzept|ablehn|zulassen|erlaub|accett|rifiut|consent)/;
 function esFormularioDeUsuario(el) {
   try {
-    return !!el.querySelector('input[type="password"],input[type="email"],input[type="tel"],input[type="search"],' +
-      'input[type="text"],input:not([type]),textarea,select');
+    if (el.querySelector('input[type="password"],input[type="email"],input[type="tel"],input[type="search"],' +
+      'input[type="text"],input:not([type]),textarea')) return true;
+    if (!el.querySelector('select')) return false;
+    // Un desplegable solo no basta si el diálogo es la pregunta de las cookies:
+    // Instagram mete en ella el selector de idioma.
+    for (const b of el.querySelectorAll('button,[role="button"]')) {
+      const t = normalizeText(b.innerText || b.textContent || '');
+      if (t.length <= 60 && /\bcookies?\b/.test(t) && BOTON_COOKIES_RE.test(t)) return false;
+    }
+    return true;
   } catch (_) { return false; }
 }
 const BOTON_CONSENTIR_RE = /\b(aceptar|acepto|accept|agree|allow|consent|rechazar|reject|deny|decline|accepter|refuser|akzeptieren|ablehnen|accetta|rifiuta)/;
@@ -1950,7 +1976,7 @@ function cajasDeAnuncioVacias() {
     if (r.height < 50 || r.width < 50 || r.height > 1200) continue;
     if (textoVisible(el).length > 15) continue;          // como mucho la etiqueta "Publicidad"
     if (el.querySelector('input,textarea,select,button,video')) continue;
-    if (!sinNadaVisible(el)) continue;
+    if (!sinNadaVisible(el) || vacioFueraDePantalla(el)) continue;
     ocultarPorVacio(el);
     paso(() => plegarCajas(el));
     n++;

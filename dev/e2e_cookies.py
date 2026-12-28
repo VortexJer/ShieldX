@@ -11,10 +11,13 @@ async def main():
     async with async_playwright() as p:
         c = await p.chromium.launch_persistent_context(tempfile.mkdtemp(prefix='sxC'), executable_path=chrome, headless=True, user_agent=UA,
             viewport={'width': 1100, 'height': 700}, locale='es-ES', args=['--headless=new', f'--disable-extensions-except={EXT}', f'--load-extension={EXT}'])
-        await asyncio.sleep(2)
+        if not c.service_workers: await c.wait_for_event('serviceworker')   # con el PC cargado tarda más de 2 s
+        await asyncio.sleep(1.5)
         async def fixture():
             pg = await c.new_page(); await pg.goto('http://localhost:8099/cookies-capa.html'); await asyncio.sleep(3)
             print('fixture  iniciar sesión:', await pg.evaluate(ARRIBA, '#entrar'))
+            f = await c.new_page(); await f.goto('http://localhost:8099/cebos.html'); await asyncio.sleep(5)
+            print('fixture  cebos y diálogos:', await f.evaluate('resultado()'))
             await pg.evaluate('otroDialogo()'); await asyncio.sleep(1)
             print('fixture  otro diálogo en la misma capa:', await pg.evaluate(ARRIBA, '#otro button'))
         async def web(u, s):
