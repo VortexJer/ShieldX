@@ -6,3 +6,4 @@ _metadata/
 
 # Resultados del barrido headless
 dev/barrido/salida/
+__pycache__/
