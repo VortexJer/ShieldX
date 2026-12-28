@@ -23,8 +23,8 @@ GUARD = os.path.join(DESTINO, 'guard')
 
 # Lo que forma la extensión cargada. tests/, dev/ y guard/ del repo no van.
 ARCHIVOS = ['manifest.json', 'background.js', 'content.js', 'guard.js', 'youtube.js',
-            'popup.html', 'popup.js', 'README.md']
-CARPETAS = ['rules', 'icons']
+            'popup.html', 'popup.css', 'popup.js', 'README.md']
+CARPETAS = ['rules', 'icons', 'fonts']
 AUXILIAR = ['host.py', 'vfs.py']
 
 

@@ -1,12 +1,7 @@
-// ShieldX Popup Script v4
-// Cambios respecto a v3:
-//  - Ya no escribe contadores: los llevaba también el content script y las
-//    cookies rechazadas se contaban dos veces cuando el popup estaba abierto.
-//  - animateNumber cancela la animación anterior del mismo número; con el
-//    sondeo cada 1,5 s se solapaban varias y los dígitos parpadeaban.
-//  - Los interruptores se propagan por storage.onChanged, así que afectan a
-//    todas las pestañas y no sólo a la activa.
-//  - Nuevo interruptor por sitio.
+// Panel de ShieldX.
+//  - Solo pinta y escribe ajustes: los contadores los lleva background.js.
+//  - Los interruptores se propagan por storage.onChanged a todas las pestañas.
+//  - El escudo dibuja lo mismo que los interruptores: pieza apagada, pieza suelta.
 
 'use strict';
 
@@ -20,23 +15,19 @@ try {
 
 const toggle       = el('masterToggle');
 const statusText   = el('stText');
-const statusDot    = el('stDot');
-const statusSub    = el('stSub');
 const sessionCount = el('sessionCount');
+const sessionText  = el('sessionText');
+const piezas = { ytToggle: el('pzYt'), guardToggle: el('pzGuard'), dlToggle: el('pzDl'), aabToggle: el('pzAab') };
 const totalCount   = el('totalCount');
 const cookieCount  = el('cookieCount');
 const resetBtn     = el('resetBtn');
 const ytToggle     = el('ytToggle');
-const ytStatus     = el('ytStatus');
 const ytqToggle    = el('ytqToggle');
-const ytqStatus    = el('ytqStatus');
 const siteToggle   = el('siteToggle');
 const siteStatus   = el('siteStatus');
 const siteHostEl   = el('siteHost');
 const guardToggle  = el('guardToggle');
-const guardStatus  = el('guardStatus');
 const dlToggle     = el('dlToggle');
-const dlStatus     = el('dlStatus');
 const redirectCount = el('redirectCount');
 const pickBtn          = el('pickBtn');
 const customRestoreBtn = el('customRestoreBtn');
@@ -45,7 +36,6 @@ const customCount      = el('customCount');
 // el callback de chrome.tabs.query, y si una const suya está declarada más
 // abajo salta un ReferenceError que deja el popup en blanco al abrirlo.
 const aabToggle        = el('aabToggle');
-const aabStatus        = el('aabStatus');
 const excludedBox      = el('excludedBox');
 const excludedList     = el('excludedList');
 const excludedCount    = el('excludedCount');
@@ -54,8 +44,21 @@ const importBtn        = el('importBtn');
 const importFile       = el('importFile');
 const settingsDesc     = el('settingsDesc');
 
+// Tema: el del sistema salvo que elijas otro.
+const temaSel = el('temaSel');
+function ponerTema(t) { document.documentElement.setAttribute('data-tema', t); }
+try {
+  temaSel.value = localStorage.getItem('tema') || 'sistema';
+  ponerTema(temaSel.value);
+} catch (_) {}
+temaSel.addEventListener('change', () => {
+  ponerTema(temaSel.value);
+  try { localStorage.setItem('tema', temaSel.value); } catch (_) {}
+});
+
 let currentTabId = null;
 let currentHost  = '';
+let firmaExcluidos = null, firmaPend = null;   // lo último pintado
 
 function normalizeHost(host) {
   return String(host || '').toLowerCase().replace(/^www\./, '').trim();
@@ -77,51 +80,67 @@ function isMailApp(host) {
   return MAIL_HOSTS.some(p => host === p || host.endsWith('.' + p)) || MAIL_PREFIX.test(host);
 }
 
-function updateUI(enabled) {
-  statusText.textContent = enabled ? 'ACTIVO' : 'PAUSADO';
-  statusText.className   = enabled ? 'st-text on' : 'st-text off';
-  statusDot.className    = enabled ? 'st-dot on'  : 'st-dot off';
-  statusSub.textContent  = enabled ? 'Protección completa' : 'Haz clic para reactivar';
+// ── El veredicto y el escudo ─────────────────────────────────────────────────
+let sitio = 'na';            // na (página de Chrome), correo, activo, excluido
+let quitadas = 0;
+
+function pintar() {
+  const huecos = Object.keys(piezas).filter(id => !el(id).checked);
+  for (const id of Object.keys(piezas)) piezas[id].setAttribute('data-off', el(id).checked ? '0' : '1');
+
+  let estado = 'ok', titulo = 'Protegido', texto = quitadas === 1 ? 'cosa quitada en esta página' : 'cosas quitadas en esta página';
+  if (!toggle.checked) {
+    estado = 'pausa'; titulo = 'En pausa'; texto = 'No se bloquea nada en ningún sitio';
+  } else if (sitio === 'excluido') {
+    estado = 'fuera'; titulo = 'Apagado aquí'; texto = 'En el resto de sitios sigue activo';
+  } else if (sitio === 'na') {
+    estado = 'na'; titulo = 'Listo'; texto = 'Aquí no hay nada que limpiar';
+  } else if (huecos.length) {
+    titulo = huecos.length === 1 ? 'Falta una defensa' : 'Faltan ' + huecos.length + ' defensas';
+  }
+  document.body.setAttribute('data-estado', estado);
+  if (sitio === 'activo') siteStatus.textContent = estado === 'pausa' ? 'En pausa' : 'Protegido';
+  statusText.textContent = titulo;
+  sessionText.textContent = texto;
+  sessionCount.style.display = estado === 'ok' ? '' : 'none';
 }
 
-function updateYTUI(enabled) {
-  ytToggle.checked     = enabled;
-  ytStatus.textContent = enabled ? 'ACTIVO' : 'PAUSADO';
-  ytStatus.className   = enabled ? 'yt-status on' : 'yt-status off';
-}
-
-function updateSwitchUI(input, label, on) {
-  input.checked     = on;
-  label.textContent = on ? 'ACTIVO' : 'PAUSADO';
-  label.className   = on ? 'yt-status on' : 'yt-status off';
-}
+function updateSwitchUI(input, on) { input.checked = on; pintar(); }
 
 function updateSiteUI(active) {
+  sitio = active ? 'activo' : 'excluido';
   siteToggle.checked     = active;
-  siteStatus.textContent = active ? 'ACTIVO' : 'EXCLUIDO';
-  siteStatus.className   = active ? 'yt-status on' : 'yt-status off';
+  siteStatus.textContent = active ? 'Protegido' : 'Excluido';
+  pintar();
+}
+
+// Pulsar una pieza es pulsar su interruptor.
+for (const id of Object.keys(piezas)) {
+  piezas[id].addEventListener('click', () => { if (toggle.checked) el(id).click(); });
 }
 
 // ── Contadores animados ──────────────────────────────────────────────────────
 const timers = new WeakMap();
+const valores = new WeakMap();
+const conPuntos = (n) => Number(n).toLocaleString('es-ES', { useGrouping: true });
 
 function animateNumber(node, target) {
+  target = Number(target) || 0;
   const previous = timers.get(node);
   if (previous) clearInterval(previous);   // sin esto se solapaban animaciones
 
-  const current = parseInt(node.textContent, 10) || 0;
-  if (current === target) return;
+  const current = valores.get(node) || 0;
+  if (current === target) { node.textContent = conPuntos(target); return; }
 
   const diff = target - current;
-  const step = Math.max(1, Math.floor(Math.abs(diff) / 10));
+  const step = Math.max(1, Math.floor(Math.abs(diff) / 12));
   let val = current;
-
   const id = setInterval(() => {
     val = diff > 0 ? Math.min(val + step, target) : Math.max(val - step, target);
-    node.textContent = val;
+    valores.set(node, val);
+    node.textContent = conPuntos(val);
     if (val === target) { clearInterval(id); timers.delete(node); }
   }, 30);
-
   timers.set(node, id);
 }
 
@@ -142,12 +161,13 @@ function refresh() {
     if (chrome.runtime.lastError || !res) return;
     if (ultimaEscritura >= pedido) return;   // respuesta caducada
     toggle.checked = res.enabled;
-    updateUI(res.enabled);
-    updateYTUI(res.ytAdBlock);
-    updateSwitchUI(ytqToggle, ytqStatus, res.ytCalidad);
-    updateSwitchUI(guardToggle, guardStatus, res.guardEnabled);
-    updateSwitchUI(dlToggle,    dlStatus,    res.downloadGuard);
-    updateSwitchUI(aabToggle,   aabStatus,   res.antiAdblockWalls);
+    ytToggle.checked    = res.ytAdBlock;
+    ytqToggle.checked   = res.ytCalidad;
+    guardToggle.checked = res.guardEnabled;
+    dlToggle.checked = res.downloadGuard;
+    aabToggle.checked = res.antiAdblockWalls;
+    quitadas = res.pageCount;
+    pintar();
     pintarExcluidos(res.siteExcluded || []);
     animateNumber(totalCount,    res.blockedTotal);
     animateNumber(sessionCount,  res.pageCount);
@@ -181,18 +201,19 @@ chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
   if (currentHost && isMailApp(currentHost)) {
     // En el correo la capa de ocultado no entra nunca, aunque el sitio no esté
     // excluido: el toggle no debe dar a entender lo contrario.
-    siteHostEl.textContent = currentHost + ' · correo';
+    sitio = 'correo';
+    siteHostEl.textContent = currentHost;
     siteToggle.disabled = true;
-    siteStatus.textContent = 'SIN OCULTAR';
-    siteStatus.className = 'yt-status';
+    siteStatus.textContent = 'Es tu correo: aquí no se oculta nada';
   } else if (currentHost) {
     siteHostEl.textContent = currentHost;
   } else {
-    siteHostEl.textContent = 'no aplicable aquí';
+    siteHostEl.textContent = 'Página del navegador';
     siteToggle.disabled = true;
-    siteStatus.textContent = '—';
-    siteStatus.className = 'yt-status';
+    siteToggle.checked = false;
+    siteStatus.textContent = 'ShieldX no puede entrar aquí';
   }
+  pintar();
 
   refresh();
   refreshCustom();
@@ -203,19 +224,19 @@ chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
 toggle.addEventListener('change', () => {
   const enabled = toggle.checked;
   escribir({ enabled });
-  updateUI(enabled);
+  pintar();
 });
 
 ytToggle.addEventListener('change', () => {
   const ytAdBlock = ytToggle.checked;
   escribir({ ytAdBlock });
-  updateYTUI(ytAdBlock);
+  pintar();
 });
 
 ytqToggle.addEventListener('change', () => {
   const on = ytqToggle.checked;
   escribir({ ytCalidad: on });
-  updateSwitchUI(ytqToggle, ytqStatus, on);
+  updateSwitchUI(ytqToggle, on);
 });
 
 siteToggle.addEventListener('change', () => {
@@ -243,7 +264,7 @@ function refreshCustom() {
         ? ' elemento oculto en este sitio' : ' elementos ocultos en este sitio');
       customRestoreBtn.style.display = '';
     } else {
-      customCount.textContent = 'Señala en la página lo que quieras quitar';
+      customCount.textContent = 'Señálalo en la página';
       customRestoreBtn.style.display = 'none';
     }
   });
@@ -287,13 +308,13 @@ customRestoreBtn.addEventListener('click', () => {
 guardToggle.addEventListener('change', () => {
   const on = guardToggle.checked;
   escribir({ guardEnabled: on });
-  updateSwitchUI(guardToggle, guardStatus, on);
+  updateSwitchUI(guardToggle, on);
 });
 
 dlToggle.addEventListener('change', () => {
   const on = dlToggle.checked;
   escribir({ downloadGuard: on });
-  updateSwitchUI(dlToggle, dlStatus, on);
+  updateSwitchUI(dlToggle, on);
 });
 
 resetBtn.addEventListener('click', () => {
@@ -310,33 +331,35 @@ resetBtn.addEventListener('click', () => {
 aabToggle.addEventListener('change', () => {
   const on = aabToggle.checked;
   escribir({ antiAdblockWalls: on });
-  updateSwitchUI(aabToggle, aabStatus, on);
+  updateSwitchUI(aabToggle, on);
 });
 
 // ── Sitios excluidos: verlos y quitarlos de uno en uno ───────────────────────
 // Antes, para reactivar un sitio había que volver a visitarlo. Aquí está la
 // lista entera con su botón al lado.
 function pintarExcluidos(lista) {
+  const firma = lista.join();
+  if (firma === firmaExcluidos) return;   // el sondeo no rehace la lista bajo el ratón
+  firmaExcluidos = firma;
   excludedList.textContent = '';   // sin innerHTML: la CSP del popup lo agradece
   if (!lista.length) { excludedBox.style.display = 'none'; return; }
 
   excludedBox.style.display = '';
-  excludedCount.textContent = '(' + lista.length + ')';
+  excludedCount.textContent = String(lista.length);
 
   for (const host of lista.slice().sort()) {
     const fila = document.createElement('div');
-    fila.className = 'cov-item';
+    fila.className = 'accion';
 
     const izq = document.createElement('div');
-    izq.className = 'cov-l';
-    const nombre = document.createElement('span');
-    nombre.className = 'cov-name';
+    izq.className = 'tx';
+    const nombre = document.createElement('b');
     nombre.textContent = host;
     izq.appendChild(nombre);
 
     const quitar = document.createElement('button');
-    quitar.className = 'reset-btn';
-    quitar.textContent = 'REACTIVAR';
+    quitar.className = 'bt';
+    quitar.textContent = 'Reactivar';
     quitar.addEventListener('click', () => {
       chrome.runtime.sendMessage({ type: 'SET_SITE', host, excluded: false }, (res) => {
         void chrome.runtime.lastError;
@@ -441,6 +464,9 @@ function decidirPendiente(id, permitir) {
 }
 
 function pintarPendientes(lista) {
+  const firma = JSON.stringify(lista);
+  if (firma === firmaPend) return;        // rehacerla cada 1,5 s se comía clics
+  firmaPend = firma;
   pendList.textContent = '';
   if (!lista.length) { pendBox.style.display = 'none'; return; }
   pendBox.style.display = '';
@@ -448,29 +474,29 @@ function pintarPendientes(lista) {
   pendTodas.style.display = lista.length > 1 ? '' : 'none';
   for (const p of lista) {
     const fila = document.createElement('div'); fila.className = 'pend-item';
-    const ext = (String(p.nombre).match(/\.([a-z0-9]{1,4})$/i) || [, ''])[1].toUpperCase();
-    const ico = document.createElement('div'); ico.className = 'pend-file'; ico.textContent = ext || 'FILE';
     const txt = document.createElement('div'); txt.className = 'pend-txt';
     const nom = document.createElement('div'); nom.className = 'pend-nom'; nom.textContent = p.nombre; nom.title = p.nombre;
     const det = document.createElement('div'); det.className = 'pend-det';
-    det.textContent = (p.estado === 'bajando' ? 'Bajando… · ' : '') + (p.detalle || '').replace(/\n/g, ' · ');
+    det.textContent = (p.estado === 'bajando' ? 'Bajando… · ' : '') + (p.detalle || '').replace(p.nombre, '').replace(/\n/g, ' · ').replace(/^[ ·]+/, '');
     txt.append(nom, det);
     const acc = document.createElement('div'); acc.className = 'pend-acc';
-    const si = document.createElement('button'); si.className = 'pend-btn si'; si.textContent = 'Permitir';
+    const si = document.createElement('button'); si.className = 'bt'; si.textContent = 'Permitir';
     si.addEventListener('click', () => decidirPendiente(p.id, true));
-    const no = document.createElement('button'); no.className = 'pend-btn no'; no.textContent = 'Borrar';
+    const no = document.createElement('button'); no.className = 'bt bt-no'; no.textContent = 'Borrar';
     no.addEventListener('click', () => decidirPendiente(p.id, false));
     acc.append(si, no);
-    fila.append(ico, txt, acc);
+    fila.append(txt, acc);
     pendList.appendChild(fila);
   }
 }
 
-el('pendAllowAll').addEventListener('click', () => {
-  for (const p of pendActual.slice()) chrome.runtime.sendMessage({ type: 'DL_DECISION', id: p.id, permitir: true }, () => void chrome.runtime.lastError);
+function decidirTodas(permitir) {
+  for (const p of pendActual) chrome.runtime.sendMessage({ type: 'DL_DECISION', id: p.id, permitir }, () => void chrome.runtime.lastError);
   pendActual = [];
   pintarPendientes(pendActual);
-});
+}
+el('pendAllowAll').addEventListener('click', () => decidirTodas(true));
+pendCancelAll.addEventListener('click', () => decidirTodas(false));
 
 function refrescarPendientes() {
   chrome.runtime.sendMessage({ type: 'DL_LIST' }, (res) => {

@@ -38,6 +38,7 @@ function arrancar({ host, url, estado }) {
       style: { display: '' }, children: hijos, files: [],
       appendChild(n) { hijos.push(n); return n; },
       append(...n) { hijos.push(...n); },
+      atributos: {}, setAttribute(k, v) { this.atributos[k] = v; },
       click() { const e = escuchas[id]; if (e && e.click) e.click(); },
       addEventListener(t, f) { (escuchas[id] = escuchas[id] || {})[t] = f; },
     };
@@ -63,8 +64,13 @@ function arrancar({ host, url, estado }) {
   global.document = {
     getElementById: (id) => nodos[id] || null,
     createElement: crear,
+    documentElement: { atributos: {}, setAttribute(k, v) { this.atributos[k] = v; } },
+    body: { atributos: {}, setAttribute(k, v) { this.atributos[k] = v; } },
     addEventListener() {},
   };
+  const guardado = {};
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+    getItem: (k) => (k in guardado ? guardado[k] : null), setItem: (k, v) => { guardado[k] = String(v); } } });
   global.window = { close() { cerrado = true; } };
   let cerrado = false;
   const descargas = [];
@@ -143,7 +149,7 @@ function arrancar({ host, url, estado }) {
 // ── 3. Web normal ───────────────────────────────────────────────────────────
 let r = arrancar({ host: 'eldiario.es' });
 comprobar('se pinta el host del sitio', r.nodos.siteHost.textContent === 'eldiario.es');
-comprobar('el sitio aparece como ACTIVO', r.nodos.siteStatus.textContent === 'ACTIVO');
+comprobar('el sitio aparece como Protegido', r.nodos.siteStatus.textContent === 'Protegido' && r.nodos.stText.textContent === 'Protegido');
 comprobar('el interruptor del sitio esta disponible', r.nodos.siteToggle.disabled === false);
 comprobar('se piden las estadisticas de la pestana actual',
   r.enviados.some(m => m.type === 'GET_STATS' && m.tabId === 42));
@@ -152,12 +158,21 @@ comprobar('se piden las estadisticas de la pestana actual',
 r.nodos.masterToggle.checked = false;
 r.escuchas.masterToggle.change();
 comprobar('apagar el maestro escribe enabled=false', r.escrito.enabled === false);
-comprobar('y el texto pasa a PAUSADO', r.nodos.stText.textContent === 'PAUSADO');
+comprobar('y el panel dice En pausa', r.nodos.stText.textContent === 'En pausa' && document.body.atributos['data-estado'] === 'pausa');
+r.nodos.masterToggle.checked = true;
+r.escuchas.masterToggle.change();
 
 // YouTube.
 r.nodos.ytToggle.checked = false;
 r.escuchas.ytToggle.change();
 comprobar('apagar YouTube escribe ytAdBlock=false', r.escrito.ytAdBlock === false);
+comprobar('y su pieza del escudo se suelta', r.nodos.pzYt.atributos['data-off'] === '1' &&
+  r.nodos.pzDl.atributos['data-off'] === '0' && r.nodos.stText.textContent === 'Falta una defensa');
+{
+  let pulsado = 0; r.escuchas.ytToggle.click = () => pulsado++;
+  r.escuchas.pzYt.click();
+  comprobar('pulsar la pieza pulsa su interruptor', pulsado === 1);
+}
 r.nodos.ytqToggle.checked = false;
 r.escuchas.ytqToggle.change();
 comprobar('apagar la calidad alta escribe ytCalidad=false', r.escrito.ytCalidad === false);
@@ -197,29 +212,36 @@ comprobar('y cuenta lo que ha restaurado',
 r.escuchas.resetBtn.click();
 comprobar('RESET manda RESET_STATS', r.enviados.some(m => m.type === 'RESET_STATS'));
 
+// Tema.
+comprobar('de fábrica sigue el tema del sistema', document.documentElement.atributos['data-tema'] === 'sistema');
+r.nodos.temaSel.value = 'oscuro';
+r.escuchas.temaSel.change();
+comprobar('elegir tema lo aplica y lo recuerda',
+  document.documentElement.atributos['data-tema'] === 'oscuro' && localStorage.getItem('tema') === 'oscuro');
+
 // ── 4. Sitio ya excluido ────────────────────────────────────────────────────
 r = arrancar({ host: 'eldiario.es', estado: { siteExcluded: ['eldiario.es'] } });
-comprobar('un sitio excluido se muestra como EXCLUIDO',
-  r.nodos.siteStatus.textContent === 'EXCLUIDO');
+comprobar('un sitio excluido se muestra como Excluido',
+  r.nodos.siteStatus.textContent === 'Excluido');
 r = arrancar({ host: 'noticias.eldiario.es', estado: { siteExcluded: ['eldiario.es'] } });
 comprobar('la exclusion cubre los subdominios',
-  r.nodos.siteStatus.textContent === 'EXCLUIDO');
+  r.nodos.siteStatus.textContent === 'Excluido');
 
 // ── 5. Cliente de correo ────────────────────────────────────────────────────
 r = arrancar({ host: 'mail.google.com' });
 comprobar('en el correo se avisa de que no se oculta nada',
-  r.nodos.siteStatus.textContent === 'SIN OCULTAR');
+  /no se oculta nada/.test(r.nodos.siteStatus.textContent));
 comprobar('y el interruptor del sitio queda deshabilitado',
   r.nodos.siteToggle.disabled === true);
 comprobar('el host se marca como correo',
-  /correo/.test(r.nodos.siteHost.textContent));
+  /correo/.test(r.nodos.siteStatus.textContent));
 
 // ── 6. Paginas donde no hay nada que excluir ────────────────────────────────
 for (const u of ['chrome://extensions/', 'chrome-extension://abc/popup.html',
                  'file:///C:/x.html', 'about:blank']) {
   r = arrancar({ host: '', url: u });
   comprobar(`en ${u} el interruptor del sitio se deshabilita`,
-    r.nodos.siteToggle.disabled === true && r.nodos.siteStatus.textContent === '—');
+    r.nodos.siteToggle.disabled === true && /no puede entrar/.test(r.nodos.siteStatus.textContent));
 }
 
 // ── 7. Los contadores llegan a su valor ─────────────────────────────────────
@@ -231,8 +253,7 @@ comprobar('el popup arranca sin lanzar con contadores grandes',
 
 // ── 8. Muros de "desactiva el bloqueador" ───────────────────────────────────
 r = arrancar({ host: 'eldiario.es' });
-comprobar('el interruptor de los muros se pinta como ACTIVO',
-  r.nodos.aabStatus.textContent === 'ACTIVO');
+comprobar('el interruptor de los muros se pinta encendido', r.nodos.aabToggle.checked === true);
 r.nodos.aabToggle.checked = false;
 r.escuchas.aabToggle.change();
 comprobar('apagarlo escribe antiAdblockWalls=false', r.escrito.antiAdblockWalls === false);
@@ -240,11 +261,11 @@ comprobar('apagarlo escribe antiAdblockWalls=false', r.escrito.antiAdblockWalls 
 // ── 9. Lista de sitios excluidos ────────────────────────────────────────────
 r = arrancar({ host: 'eldiario.es', estado: { siteExcluded: ['uno.es', 'dos.com'] } });
 comprobar('la caja de sitios excluidos aparece', r.nodos.excludedBox.style.display === '');
-comprobar('cuenta los sitios', r.nodos.excludedCount.textContent === '(2)');
+comprobar('cuenta los sitios', r.nodos.excludedCount.textContent === '2');
 const filas = r.nodos.excludedList.children || [];
 comprobar('pinta una fila por sitio', filas.length === 2);
 
-const botonReactivar = r.creados.find(n => n.textContent === 'REACTIVAR');
+const botonReactivar = r.creados.find(n => n.textContent === 'Reactivar');
 comprobar('cada sitio trae su boton de reactivar', !!botonReactivar);
 if (botonReactivar) {
   botonReactivar.click();
