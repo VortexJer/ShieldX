@@ -15,6 +15,8 @@ async def pagina(p, ext):
                                                    args=['--headless=new', *a])
     await asyncio.sleep(1.5)
     pg = await c.new_page(); await pg.goto('http://localhost:8099/demo.html'); await asyncio.sleep(3.5)
+    # El auxiliar de descargas es común: un aviso pendiente saldría en la imagen.
+    await pg.add_style_tag(content='html>*:not(head):not(body){display:none!important}')
     im = Image.open(io.BytesIO(await pg.screenshot())).convert('RGB'); await c.close()
     return im
 

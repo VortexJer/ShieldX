@@ -749,6 +749,7 @@ function ocultarMarcadosPorTraductor() {
   try { nodos = document.querySelectorAll('[data-sx-m="s"]:not([data-sx]),[data-sx-m="w"]:not([data-sx])'); }
   catch (_) { return 0; }
   for (const el of nodos) {
+    if (vacioFueraDePantalla(el)) continue;
     if (el.getAttribute('data-sx-m') === 's' || (domReady && isSafeToHide(el))) {
       hide(el); paso(() => plegarCajas(el)); n++;
     } else if (domReady) el.setAttribute('data-sx', '0');
