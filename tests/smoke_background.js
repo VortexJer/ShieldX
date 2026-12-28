@@ -244,6 +244,58 @@ const gid = (dlId) => {
   r = await bajar({ tabId: -1, referrer: '' , url: 'https://zzz.example/q.bin' });
   comprobar('sin pestaña (Guardar como de Chrome): pasa', r.decision === 'pasa');
 
+  // ── Falsos positivos: descargas que pediste y tardan o vienen de otro sitio ──
+  const clicEn = (tab, que) => mensaje({ type: 'GESTURE', que }, tab);
+  const minutos = (n) => { desfase += n * 60000; };
+  const zip = { url: 'https://fondo.example/copia.zip', filename: 'copia.zip' };
+  lastGestureReset(); minutos(60);
+  clicEn(5, 'archivo'); minutos(10);
+  comprobar('pulsas "Descargar" y el servidor tarda 10 min en preparar el ZIP: pasa', (await bajar(zip)).decision === 'pasa');
+  comprobar('un .exe que llega 10 min despues: a cuarentena', (await bajar()).decision === 'cuarentena');
+  minutos(25);
+  comprobar('a los 35 min ya no vale', (await bajar(zip)).decision === 'cuarentena');
+  clicEn(5, 'control'); minutos(2);
+  comprobar('un boton sin nombre claro: 2 min de margen', (await bajar(zip)).decision === 'pasa');
+  comprobar('pero no para un .exe', (await bajar()).decision === 'cuarentena');
+  minutos(2);
+  comprobar('y a los 4 min se acaba', (await bajar(zip)).decision === 'cuarentena');
+  clicEn(5, ''); minutos(1);
+  comprobar('un clic en el fondo de la pagina no da margen extra', (await bajar(zip)).decision === 'cuarentena');
+
+  // CDN sin referrer: se sabe de que pestana salio por la peticion.
+  minutos(60);
+  const cdn = { url: 'https://cdn-s3.example/x?firma=1', referrer: '', filename: 'factura.pdf' };
+  disparar('peticion', { tabId: 5, type: 'sub_frame', url: cdn.url, initiator: 'https://fondo.example' });
+  comprobar('CDN sin referrer y sin clic: a cuarentena', (await bajar(cdn)).decision === 'cuarentena');
+  clicEn(5, 'control');
+  comprobar('CDN sin referrer tras tu clic en la pagina: pasa', (await bajar(cdn)).decision === 'pasa');
+  clicEn(1, 'archivo'); minutos(5);
+  comprobar('el clic en otra pestana sigue sin valer', (await bajar(cdn)).decision === 'cuarentena');
+
+  // Sitio excluido por ti.
+  minutos(60);
+  store.siteExcluded = ['fondo.example'];
+  comprobar('sitio excluido de ShieldX: sus descargas pasan', (await bajar()).decision === 'pasa');
+  comprobar('otra web no usa el sitio excluido para colar un .exe',
+    (await bajar({ referrer: 'https://otra.example/' })).decision === 'cuarentena');
+  store.siteExcluded = [];
+
+  // Visor de PDF: el archivo ya esta abierto en la pestana.
+  pestanasAbiertas[0].url = 'https://sitio-pirata.example/doc.pdf#page=2';
+  comprobar('guardar el PDF que tienes abierto: pasa',
+    (await bajar({ url: 'https://sitio-pirata.example/doc.pdf', referrer: '', filename: 'doc.pdf' })).decision === 'pasa');
+  pestanasAbiertas[0].url = 'https://sitio-pirata.example/pagina';
+
+  // "Permitir" se recuerda, menos para lo que se ejecuta.
+  aPestana.length = 0;
+  r = await bajar(zip);
+  mensaje({ type: 'DL_DECISION', id: gid(r.id), permitir: true }, 5);
+  await dormir(10);
+  comprobar('tras Permitir, ese sitio no vuelve a preguntar', (await bajar(zip)).decision === 'pasa');
+  comprobar('salvo si trae un programa', (await bajar()).decision === 'cuarentena');
+  comprobar('y no vale para otros sitios',
+    (await bajar({ url: 'https://otra.example/z.zip', referrer: 'https://otra.example/', filename: 'z.zip' })).decision === 'cuarentena');
+
   // Interruptores.
   store.downloadGuard = false;
   r = await bajar();

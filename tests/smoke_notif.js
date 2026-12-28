@@ -32,6 +32,7 @@ global.window = {
   dispatchEvent(e) { if (e.type === '__shieldx_guard_block') bloqueos.push(e.detail); return true; },
   open() { return {}; },
 };
+global.window.top = global.window;
 new Function('window', fs.readFileSync(ruta, 'utf8')).call(global.window, global.window);
 
 const boton = { closest: (q) => (q.includes('button') ? boton : null), matches: () => true, nodeType: 1 };
@@ -75,6 +76,14 @@ const gesto = (target) => {
   await pm.subscribe({});
   comprobar('con permiso concedido de antes, la suscripcion pasa', suscripcionesReales === 1);
   Date.now = antes;
+
+  // 7. Iframe de otro sitio (Meet dentro de Gmail): Chrome no enseña el cuadro,
+  //    así que ni se corta ni se avisa.
+  Notification.permission = 'default';
+  global.window.top = { location: { get origin() { throw new Error('otro origen'); } } };
+  const avisos = bloqueos.length, reales = pedidasReales;
+  await Notification.requestPermission();
+  comprobar('en un iframe de otro sitio no se avisa de nada', bloqueos.length === avisos && pedidasReales === reales + 1);
 
   console.log(fallos === 0 ? '\nTodo correcto' : `\n${fallos} fallo(s)`);
   process.exit(fallos === 0 ? 0 : 1);

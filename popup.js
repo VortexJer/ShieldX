@@ -28,6 +28,8 @@ const cookieCount  = el('cookieCount');
 const resetBtn     = el('resetBtn');
 const ytToggle     = el('ytToggle');
 const ytStatus     = el('ytStatus');
+const ytqToggle    = el('ytqToggle');
+const ytqStatus    = el('ytqStatus');
 const siteToggle   = el('siteToggle');
 const siteStatus   = el('siteStatus');
 const siteHostEl   = el('siteHost');
@@ -142,6 +144,7 @@ function refresh() {
     toggle.checked = res.enabled;
     updateUI(res.enabled);
     updateYTUI(res.ytAdBlock);
+    updateSwitchUI(ytqToggle, ytqStatus, res.ytCalidad);
     updateSwitchUI(guardToggle, guardStatus, res.guardEnabled);
     updateSwitchUI(dlToggle,    dlStatus,    res.downloadGuard);
     updateSwitchUI(aabToggle,   aabStatus,   res.antiAdblockWalls);
@@ -207,6 +210,12 @@ ytToggle.addEventListener('change', () => {
   const ytAdBlock = ytToggle.checked;
   escribir({ ytAdBlock });
   updateYTUI(ytAdBlock);
+});
+
+ytqToggle.addEventListener('change', () => {
+  const on = ytqToggle.checked;
+  escribir({ ytCalidad: on });
+  updateSwitchUI(ytqToggle, ytqStatus, on);
 });
 
 siteToggle.addEventListener('change', () => {
@@ -343,7 +352,7 @@ function pintarExcluidos(lista) {
 
 // ── Exportar / importar ajustes ──────────────────────────────────────────────
 const CLAVES_AJUSTES = [
-  'enabled', 'ytAdBlock', 'guardEnabled', 'downloadGuard', 'antiAdblockWalls',
+  'enabled', 'ytAdBlock', 'ytCalidad', 'guardEnabled', 'downloadGuard', 'antiAdblockWalls',
   'siteExcluded', 'customHidden',
 ];
 
@@ -381,7 +390,7 @@ importFile.addEventListener('change', () => {
     // Sólo se acepta lo conocido y con el tipo correcto: un fichero de fuera
     // no puede meter claves raras en el almacenamiento.
     const limpio = {};
-    for (const k of ['enabled', 'ytAdBlock', 'guardEnabled', 'downloadGuard', 'antiAdblockWalls']) {
+    for (const k of ['enabled', 'ytAdBlock', 'ytCalidad', 'guardEnabled', 'downloadGuard', 'antiAdblockWalls']) {
       if (typeof ajustes[k] === 'boolean') limpio[k] = ajustes[k];
     }
     if (Array.isArray(ajustes.siteExcluded)) {

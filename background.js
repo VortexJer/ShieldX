@@ -19,6 +19,7 @@ const VALID_MSG_TYPES = new Set([
 const DEFAULTS = {
   enabled: true,
   ytAdBlock: true,
+  ytCalidad: true,        // YouTube a la calidad que llena tu pantalla (mínimo 1080p)
   guardEnabled: true,     // anti pop-under y anti redirección forzada
   downloadGuard: true,    // confirmar descargas que el usuario no ha pedido
   antiAdblockWalls: true, // retirar los muros de "desactiva el bloqueador"
@@ -180,24 +181,30 @@ function hostFromUrl(url) {
 }
 
 // ── Contadores ───────────────────────────────────────────────────────────────
-let pendingTotal = 0;
+let pendientes = {};      // contador -> incremento aún sin guardar
 let flushTimer = null;
 
 // Agrupa los incrementos: en una página con mucho DOM llegan decenas de
 // mensajes por segundo y un get+set por cada uno se pisa a sí mismo.
-function addToTotal(delta) {
-  pendingTotal += delta;
+// Los tres contadores van por aquí: sumar con un get+set suelto perdía cuentas
+// cuando llegaban dos bloqueos casi a la vez.
+function sumar(clave, delta) {
+  pendientes[clave] = (pendientes[clave] || 0) + delta;
   if (flushTimer) return;
   flushTimer = setTimeout(() => {
-    const n = pendingTotal;
-    pendingTotal = 0;
+    const lote = pendientes;
+    pendientes = {};
     flushTimer = null;
-    if (n <= 0) return;
-    chrome.storage.local.get(['blockedTotal'], (data) => {
-      chrome.storage.local.set({ blockedTotal: (data.blockedTotal || 0) + n });
+    const claves = Object.keys(lote);
+    if (!claves.length) return;
+    chrome.storage.local.get(claves, (data) => {
+      const nuevo = {};
+      for (const k of claves) nuevo[k] = (data[k] || 0) + lote[k];
+      chrome.storage.local.set(nuevo);
     });
   }, 500);
 }
+function addToTotal(delta) { sumar('blockedTotal', delta); }
 
 function paintBadge(tabId) {
   const n = pageCounts.get(tabId) || 0;
@@ -255,9 +262,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       pageCounts.set(tabId, (pageCounts.get(tabId) || 0) + 1);
       paintBadge(tabId);
     }
-    chrome.storage.local.get(['cookiesBlocked'], (data) => {
-      chrome.storage.local.set({ cookiesBlocked: (data.cookiesBlocked || 0) + 1 });
-    });
+    sumar('cookiesBlocked', 1);
     return;
   }
 
@@ -270,6 +275,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       const t = Number(msg.t);
       const cuando = (t > ahora - 5000 && t <= ahora + 50) ? t : ahora;
       lastGesture.set(tabId, Math.max(lastGesture.get(tabId) || 0, cuando));
+      if (msg.que === 'archivo') pidioArchivo.set(tabId, cuando);
+      if (msg.que) pulsoControl.set(tabId, cuando);
+      guardarGestos();
     }
     return;
   }
@@ -281,9 +289,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       pageCounts.set(tabId, (pageCounts.get(tabId) || 0) + 1);
       paintBadge(tabId);
     }
-    chrome.storage.local.get(['redirectsBlocked'], (data) => {
-      chrome.storage.local.set({ redirectsBlocked: (data.redirectsBlocked || 0) + 1 });
-    });
+    sumar('redirectsBlocked', 1);
     return;
   }
 
@@ -316,7 +322,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     const wanted = typeof msg.tabId === 'number' ? msg.tabId : null;
     chrome.storage.local.get(
       ['blockedTotal', 'cookiesBlocked', 'redirectsBlocked', 'enabled',
-       'ytAdBlock', 'guardEnabled', 'downloadGuard', 'antiAdblockWalls',
+       'ytAdBlock', 'ytCalidad', 'guardEnabled', 'downloadGuard', 'antiAdblockWalls',
        'siteExcluded'],
       (data) => {
         const excluded = Array.isArray(data.siteExcluded) ? data.siteExcluded : [];
@@ -326,6 +332,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           redirectsBlocked: data.redirectsBlocked || 0,
           enabled:          data.enabled       !== false,
           ytAdBlock:        data.ytAdBlock     !== false,
+          ytCalidad:        data.ytCalidad     !== false,
           guardEnabled:     data.guardEnabled  !== false,
           downloadGuard:    data.downloadGuard !== false,
           antiAdblockWalls: data.antiAdblockWalls !== false,
@@ -352,7 +359,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
   if (msg.type === 'RESET_STATS') {
     pageCounts.clear();
-    pendingTotal = 0;
+    pendientes = {};
     chrome.storage.local.set(
       { blockedTotal: 0, cookiesBlocked: 0, redirectsBlocked: 0 },
       () => sendResponse({ ok: true }));
@@ -369,6 +376,74 @@ const lastGesture = new Map();   // tabId -> instante del último clic real
 // el usuario sí había pedido.
 const GESTURE_WINDOW = 20000;    // ms que se considera "lo ha pedido el usuario"
 const pendingDownloads = new Map();   // notificationId -> downloadId
+
+// Lo que tarda el servidor en preparar el archivo no lo decides tú: un ZIP de
+// Drive o una exportación pueden llegar minutos después del clic.
+const pidioArchivo = new Map();       // tabId -> clic en algo que habla de descargar
+const pulsoControl = new Map();       // tabId -> clic en un botón o enlace
+const ESPERA_ARCHIVO = 30 * 60000;
+const ESPERA_CONTROL = 3 * 60000;
+const ESPERA_EJECUTABLE = 5 * 60000;  // lo que se puede ejecutar, con menos margen
+const EJECUTABLE_RE = /\.(exe|msi|msix|msixbundle|appx|appinstaller|bat|cmd|com|scr|pif|cpl|jse?|vb[se]|ws[fh]|hta|ps1|psm1|lnk|reg|jar|apk|dll|sys|iso|img|vhdx?|chm|inf|url|scf|xll|xlam|docm|xlsm|pptm)$/i;
+
+function esEjecutable(item) {
+  const nombre = String(item.filename || '').split(/[\\/]/).pop();
+  if (EJECUTABLE_RE.test(nombre)) return true;
+  try { return EJECUTABLE_RE.test(new URL(item.finalUrl || item.url).pathname); } catch (_) { return false; }
+}
+
+// Los gestos sobreviven a que Chrome duerma el service worker: si se perdían,
+// la descarga que acababas de pedir parecía salir sola.
+const sesion = chrome.storage && chrome.storage.session;
+let gestosListos = !sesion;
+const esperaGestos = [];
+if (sesion) {
+  sesion.get(['gestos'], (d) => {
+    void chrome.runtime.lastError;
+    const g = (d && d.gestos) || {};
+    for (const [m, k] of [[lastGesture, 'todos'], [pidioArchivo, 'archivo'], [pulsoControl, 'control']]) {
+      for (const [id, t] of g[k] || []) if (!m.has(id)) m.set(id, t);
+    }
+    gestosListos = true;
+    esperaGestos.splice(0).forEach(f => f());
+  });
+}
+setTimeout(() => { gestosListos = true; esperaGestos.splice(0).forEach(f => f()); }, 1000);   // por si no contesta
+function conGestos(f) { if (gestosListos) f(); else esperaGestos.push(f); }
+let relojGestos = null;
+function guardarGestos() {
+  if (!sesion || relojGestos) return;
+  relojGestos = setTimeout(() => {
+    relojGestos = null;
+    sesion.set({ gestos: { todos: [...lastGesture], archivo: [...pidioArchivo], control: [...pulsoControl] } },
+      () => void chrome.runtime.lastError);
+  }, 300);
+}
+
+// De qué pestaña salió cada dirección. El DownloadItem no lo dice, y con un
+// enlace a otro dominio (S3, un CDN) sin referrer no había forma de saberlo.
+const peticiones = new Map();         // url -> { tab, t }
+function apuntarPeticion(url, tab) {
+  if (tab < 0) return;
+  peticiones.delete(url);
+  peticiones.set(url, { tab, t: Date.now() });
+  if (peticiones.size > 300) peticiones.delete(peticiones.keys().next().value);
+}
+function pestanasDePeticion(item) {
+  return [item.url, item.finalUrl].filter(Boolean).map(u => peticiones.get(u))
+    .filter(p => p && Date.now() - p.t < 10 * 60000).map(p => p.tab);
+}
+
+// Sitios de los que ya dijiste "Permitir".
+let sitiosPermitidos = {};
+chrome.storage.local.get(['dlSitios'], (d) => { sitiosPermitidos = Object.assign({}, d && d.dlSitios, sitiosPermitidos); });
+function recordarSitio(origen) {
+  if (!/^https?:/.test(origen || '')) return;
+  sitiosPermitidos[origen] = Date.now();
+  const orden = Object.entries(sitiosPermitidos).sort((a, b) => b[1] - a[1]).slice(0, 200);
+  sitiosPermitidos = Object.fromEntries(orden);
+  chrome.storage.local.set({ dlSitios: sitiosPermitidos });
+}
 
 // chrome.downloads.DownloadItem NO tiene tabId (el simulacro de los tests lo
 // inventaba, y por eso la vigilancia no actuaba jamás en Chrome real: cada
@@ -474,7 +549,7 @@ if (chrome.tabGroups) {
   chrome.tabGroups.onRemoved.addListener((g) => titulosGrupo.delete(g.id));
 }
 
-function askedByUser(item, tabs) {
+function askedByUser(item, tabs, excluidos) {
   // Lo que entrega la propia ShieldX tras pulsar Permitir.
   if (nombreEntrega(item)) return true;
   if (item.byExtensionId === chrome.runtime.id) return true;
@@ -500,6 +575,38 @@ function askedByUser(item, tabs) {
   if (typeof item.tabId === 'number' && item.tabId < 0) return true;
 
   const reciente = (t) => t && Date.now() - t < GESTURE_WINDOW;
+  const dePeticion = pestanasDePeticion(item);
+  const deOrigen = [...new Set([...dePeticion, ...pestanasDeOrigen(item, tabs || [])])];
+  const urlDe = (id) => ((tabs || []).find(t => t.id === id) || {}).url || '';
+
+  // Sitio que excluiste de ShieldX: tampoco se vigilan sus descargas.
+  const excluido = (url) => {
+    const h = hostFromUrl(String(url || '').replace(/^blob:/, ''));
+    return !!h && (excluidos || []).some(e => h === e || h.endsWith('.' + e));
+  };
+  if ([item.referrer, ...deOrigen.map(urlDe)].some(excluido)) return true;
+  // Que el archivo ESTÉ en un sitio excluido vale solo si no se ejecuta: otra
+  // web podría tirar de él.
+  const deBlob = /^blob:/i.test(item.finalUrl || item.url || '');
+  if ((deBlob || !esEjecutable(item)) && [item.finalUrl, item.url].some(excluido)) return true;
+
+  // El archivo que ya tienes abierto en una pestaña (visor de PDF, una imagen):
+  // el botón de descargar del visor es de Chrome y su clic no se puede ver.
+  const sinAnclaDe = (u) => String(u || '').split('#')[0];
+  if (!esEjecutable(item) && (tabs || []).some(t => t.active && t.url &&
+      [item.url, item.finalUrl].some(u => u && /^https?:/i.test(u) && sinAnclaDe(u) === sinAnclaDe(t.url)))) return true;
+
+  // Un clic en la pestaña de la que sale, con el margen que merece ese clic.
+  const ejecutable = esEjecutable(item);
+  const hace = (m, id) => Date.now() - (m.get(id) || 0);
+  const pedidaEn = (id) => reciente(lastGesture.get(id)) ||
+    hace(pidioArchivo, id) < (ejecutable ? ESPERA_EJECUTABLE : ESPERA_ARCHIVO) ||
+    (!ejecutable && hace(pulsoControl, id) < ESPERA_CONTROL);
+  if (deOrigen.some(pedidaEn)) return true;
+
+  // Sitio al que ya diste permiso, salvo que lo que trae se pueda ejecutar.
+  const origenes = [originOf(item.referrer || ''), originOf((item.finalUrl || item.url || '')), ...deOrigen.map(id => originOf(urlDe(id)))];
+  if (!ejecutable && origenes.some(o => o && o !== 'null' && sitiosPermitidos[o])) return true;
 
   // Descarga generada por la propia página (blob:): la URL lleva el dominio de
   // quien la creó. Solo vale un clic real en una pestaña de ESE dominio; si no
@@ -508,20 +615,19 @@ function askedByUser(item, tabs) {
   if (u.startsWith('blob:')) {
     const dueno = originOf(u);
     const delDueno = (tabs || []).filter(t => t.url && originOf(t.url) === dueno).map(t => t.id);
-    return delDueno.some(id => reciente(lastGesture.get(id)));
+    return delDueno.some(pedidaEn);
   }
 
-  const candidatas = pestanasDeOrigen(item, tabs || []);
   // El clic tiene que ser en la pestaña de la que sale la descarga: un clic en
   // otra pestaña no autoriza lo que una pestaña de fondo se descarga sola.
-  if (candidatas.length) return candidatas.some(id => reciente(lastGesture.get(id)));
+  if (deOrigen.length) return false;
   // Sin referrer: vale solo un clic reciente en una pestaña del MISMO sitio que la
   // descarga. Antes valía un clic en cualquier pestaña, y así una página de fondo
   // colaba descargas mientras el usuario hacía clic en otra.
   const sitio = originOf(item.finalUrl || item.url || '');
   if (!sitio) return false;
   const delSitio = (tabs || []).filter(t => t.url && originOf(t.url) === sitio).map(t => t.id);
-  return delSitio.some(id => reciente(lastGesture.get(id)));
+  return delSitio.some(pedidaEn);
 }
 
 function describe(item) {
@@ -564,6 +670,7 @@ let keepAlive = null;
 
 // ── Conexión con el programa auxiliar ────────────────────────────────────────
 let puerto = null;
+let esperaReconexion = 500;   // ms; se dobla en cada fallo, hasta 5 min
 let rid = 0;
 const respuestas = new Map();
 
@@ -573,6 +680,7 @@ function conectarGuardia() {
     puerto = chrome.runtime.connectNative(HOST_GUARDIA);
   } catch (_) { puerto = null; return null; }
   puerto.onMessage.addListener((m) => {
+    esperaReconexion = 500;
     // Herramienta de desarrollo: el auxiliar pide recargar la extensión (alguien
     // dejó el archivo de petición en su carpeta, que es la del usuario).
     if (m && m.evento === 'recargar') { chrome.runtime.reload(); return; }
@@ -585,7 +693,10 @@ function conectarGuardia() {
     for (const [, cb] of respuestas) cb({ ok: false, error: 'auxiliar desconectado' });
     respuestas.clear();
  
-    setTimeout(() => conectarGuardia(), 500);   // se reconecta solo: que esté siempre en marcha
+    // Se reconecta solo, para que esté siempre en marcha. Sin el auxiliar
+    // instalado, reintentar cada medio segundo gastaba CPU para siempre.
+    setTimeout(() => conectarGuardia(), esperaReconexion);
+    esperaReconexion = Math.min(esperaReconexion * 2, 300000);
   });
   return puerto;
 }
@@ -818,6 +929,7 @@ function soltar(gid, permitir) {
   if (!r || r.decidida) return;
   r.decidida = true;
   apuntarDecidida(gid, permitir);
+  if (permitir) recordarSitio(r.origen);
   clearTimeout(r.timer);
   for (const t of r.tabs) chrome.tabs.sendMessage(t, { type: 'DL_CLOSE', id: gid }, () => void chrome.runtime.lastError);
   if (r.notifId) { pendingDownloads.delete(r.notifId); chrome.notifications.clear(r.notifId); }
@@ -939,7 +1051,7 @@ function avisosAlActivar(tabId, origenTab) {
 }
 
 chrome.downloads.onDeterminingFilename.addListener((item, suggest) => {
-  chrome.storage.local.get(['enabled', 'downloadGuard'], (data) => {
+  conGestos(() => chrome.storage.local.get(['enabled', 'downloadGuard', 'siteExcluded'], (data) => {
     if (data.enabled === false || data.downloadGuard === false) {
       const propia = nombreEntrega(item);
       if (propia) suggest({ filename: propia, conflictAction: 'uniquify' }); else suggest();
@@ -948,21 +1060,21 @@ chrome.downloads.onDeterminingFilename.addListener((item, suggest) => {
     chrome.tabs.query({}, (tabs) => {
       void chrome.runtime.lastError;
       try {
-        decidirDescarga(item, suggest, tabs);
+        decidirDescarga(item, suggest, tabs, Array.isArray(data.siteExcluded) ? data.siteExcluded : []);
       } catch (e) {
         // Un fallo interno nunca debe dejar pasar la descarga: a la carpeta virtual.
         registrar(item, 'ERROR del guardián: ' + String(e && e.stack || e).slice(0, 300));
         try { suggest({ filename: CUARENTENA + '/' + describe(item).nombre.replace(/[\\/:*?"<>|]/g, '_'), conflictAction: 'uniquify' }); } catch (_) {}
       }
     });
-  });
+  }));
   return true;   // respuesta asíncrona: suggest() se llama arriba
 });
 
-function decidirDescarga(item, suggest, tabs) {
+function decidirDescarga(item, suggest, tabs, excluidos) {
   {
     {
-      const pedida = askedByUser(item, tabs);
+      const pedida = askedByUser(item, tabs, excluidos);
       const edades = [...lastGesture.entries()].map(([t, ts]) => t + ':' + Math.round((Date.now() - ts) / 1000) + 's').join(',');
       registrar(item, 'entrada: pedidaPorUsuario=' + pedida + ' gestos=[' + edades + ']');
       const propia = nombreEntrega(item);
@@ -1036,18 +1148,36 @@ const navsRecientes = new Map();          // tabId -> { t, url } último onBefor
 const tabunderAvisos = new Map();         // tabId -> url bloqueada (globito al recargar)
 const tabunderPermitidas = new Map();     // tabId -> url que el usuario dejó pasar
 
+// "Mismo sitio" con dominios de tres piezas: cortar siempre por las dos últimas
+// daba "co.uk" y todas las webs británicas parecían la misma. En los alojamientos
+// compartidos cada subdominio es de un dueño distinto. Los de la administración
+// (gob.es, gov.uk) se dejan juntos: entre ellos se pasan trámites e identificación.
+const SUFIJO_COMPUESTO =
+  /^(?:(?:com|co|org|net|or|ne|gen|nom)\.[a-z]{2}|(?:github|gitlab)\.io|(?:netlify|vercel|web)\.app|(?:pages|workers)\.dev|(?:firebaseapp|herokuapp|blogspot|onrender)\.com)$/;
+function dominioBase(host) {
+  const p = String(host || '').toLowerCase().replace(/^www\./, '').split('.');
+  return p.slice(SUFIJO_COMPUESTO.test(p.slice(-2).join('.')) ? -3 : -2).join('.');
+}
+
+// Inicio de sesión, pago y compartir: ningún anuncio te manda aquí, y son las
+// ventanas que más duele perder.
+const DESTINO_FIABLE = new RegExp('(?:^|\\.)(?:' + [
+  'accounts\\.google\\.com', 'accounts\\.youtube\\.com', 'appleid\\.apple\\.com', 'login\\.live\\.com',
+  'login\\.microsoft(?:online)?\\.com', 'github\\.com', 'gitlab\\.com', 'facebook\\.com', 'x\\.com', 'twitter\\.com',
+  'linkedin\\.com', 'discord\\.com', 'okta\\.com', 'auth0\\.com', 'paypal\\.com', 'stripe\\.com', 'klarna\\.com',
+  'redsys\\.es', 'sermepa\\.es', 'adyen\\.com', 'whatsapp\\.com', 'wa\\.me', 't\\.me', 'telegram\\.me',
+  'gob\\.es', 'cert\\.fnmt\\.es',
+].join('|') + ')$', 'i');
+
 function sitioBase(url) {
-  try {
-    return new URL(url).hostname.toLowerCase().replace(/^www\./, '')
-      .split('.').slice(-2).join('.');
-  } catch (_) { return ''; }
+  try { return dominioBase(new URL(url).hostname); } catch (_) { return ''; }
 }
 
 function sinAncla(url) { return String(url || '').split('#')[0]; }
 
 function esWeb(url) { return /^https?:/i.test(String(url || '')); }
 
-function comprobarTabunder(tabId, destino, externa) {
+function comprobarTabunder(tabId, destino, externa, confirmada) {
   // La lanzó el navegador (tú en la barra, o Claude/Codex in Chrome): no es la web.
   if (externa) return;
   const ap = aperturas.get(tabId);
@@ -1071,11 +1201,27 @@ function comprobarTabunder(tabId, destino, externa) {
   // La has vuelto a tocar tú: un gesto cuyo EVENTO es posterior a la apertura.
   // El clic que abrió la pestaña es anterior por fuerza (abre porque lo pulsas).
   if ((lastGesture.get(tabId) || 0) > ap.t) return;
+  // Un inicio de sesión o una pasarela de pago nunca son el anuncio.
+  try { const u = new URL(destino); if (u.protocol === 'https:' && DESTINO_FIABLE.test(u.hostname)) return; } catch (_) {}
   if (tabunderPermitidas.get(tabId) === destino) { tabunderPermitidas.delete(tabId); return; }
   chrome.storage.local.get(['enabled', 'guardEnabled', 'siteExcluded'], (data) => {
     if (data.enabled === false || data.guardEnabled === false) return;
     const host = hostFromUrl(ap.url);
     if (host && Array.isArray(data.siteExcluded) && data.siteExcluded.includes(host)) return;
+    // Si la estás mirando puede ser tu botón Atrás, que no deja clic en la
+    // página. Hasta que se confirma la navegación no se sabe: se espera a eso.
+    chrome.tabs.get(tabId, (tab) => {
+      void chrome.runtime.lastError;
+      if (tab && tab.active && !confirmada) { porConfirmar.set(tabId, { destino, ap, t: Date.now() }); return; }
+      devolverPestana(tabId, destino, ap);
+    });
+  });
+}
+
+const porConfirmar = new Map();   // tabId -> navegación pendiente de saber si fue "Atrás"
+
+function devolverPestana(tabId, destino, ap) {
+  {
     aperturas.delete(tabId);
     navsRecientes.delete(tabId);
     registrarBloqueo('tabunder', destino, ap.url);
@@ -1083,10 +1229,8 @@ function comprobarTabunder(tabId, destino, externa) {
     // Lanzar otra navegación a la página que tenía cancela la que estaba en curso.
     chrome.tabs.update(tabId, { url: ap.url }, () => void chrome.runtime.lastError);
     addToTotal(1);
-    chrome.storage.local.get(['redirectsBlocked'], (d) => {
-      chrome.storage.local.set({ redirectsBlocked: (d.redirectsBlocked || 0) + 1 });
-    });
-  });
+    sumar('redirectsBlocked', 1);
+  }
 }
 
 if (chrome.webNavigation) {
@@ -1118,11 +1262,16 @@ if (chrome.webNavigation) {
   chrome.webNavigation.onCommitted.addListener((d) => {
     if (d.frameId !== 0) return;
     const nav = navsRecientes.get(d.tabId);
-    if (chrome.webRequest && nav && !nav.decidida) comprobarTabunder(d.tabId, d.url, false);
+    const tuya = (d.transitionQualifiers || []).some(q => q === 'forward_back' || q === 'from_address_bar');
+    const espera = porConfirmar.get(d.tabId);
+    porConfirmar.delete(d.tabId);
+    if (tuya) { navsRecientes.delete(d.tabId); return; }     // Atrás, Adelante o la barra: eres tú
+    if (espera && Date.now() - espera.t < 30000) { devolverPestana(d.tabId, espera.destino, espera.ap); return; }
+    if (chrome.webRequest && nav && !nav.decidida) comprobarTabunder(d.tabId, d.url, false, true);
     // Trampolín del mismo sitio que acabó en otro: se decide con la URL final.
     else if (nav && nav.mismoSitio && !nav.externa) {
       navsRecientes.delete(d.tabId);
-      comprobarTabunder(d.tabId, d.url, false);
+      comprobarTabunder(d.tabId, d.url, false, true);
     }
     navsRecientes.delete(d.tabId);
   });
@@ -1151,10 +1300,14 @@ if (chrome.webRequest) {
     chrome.storage.local.set({ navLog: navLogMem });
     if (externa) apuntarNavExterna(d.tabId, d.url);
     apuntarUrlDePestanaAbierta(d.tabId, d.url);
+    apuntarPeticion(d.url, d.tabId);
     const nav = navsRecientes.get(d.tabId);
     if (nav) { nav.decidida = true; nav.externa = externa; }
     comprobarTabunder(d.tabId, d.url, externa);
   }, { urls: ['<all_urls>'], types: ['main_frame'] });
+  // Descargas lanzadas desde un iframe o con el atributo download.
+  chrome.webRequest.onBeforeRequest.addListener((d) => apuntarPeticion(d.url, d.tabId),
+    { urls: ['<all_urls>'], types: ['sub_frame', 'other'] });
 }
 
 if (chrome.webNavigation) {
@@ -1178,5 +1331,5 @@ chrome.tabs.onRemoved.addListener((tabId) => {
   aperturas.delete(tabId); navsRecientes.delete(tabId);
   // pestanasAbiertas NO: la pestaña de una descarga se cierra sola antes de
   // que llegue el DownloadItem. Caduca por tiempo.
-  tabunderAvisos.delete(tabId); tabunderPermitidas.delete(tabId);
+  tabunderAvisos.delete(tabId); tabunderPermitidas.delete(tabId); porConfirmar.delete(tabId);
 });

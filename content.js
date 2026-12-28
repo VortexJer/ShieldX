@@ -78,7 +78,7 @@ function propagateGuardState(on) {
   } catch (_) {}
 }
 
-const STATE_KEYS = ['enabled', 'ytAdBlock', 'guardEnabled', 'siteExcluded',
+const STATE_KEYS = ['enabled', 'ytAdBlock', 'ytCalidad', 'guardEnabled', 'siteExcluded',
                     'customHidden', 'antiAdblockWalls'];
 
 let antiAdblockWalls = true;   // retirar los muros de "desactiva el bloqueador"
@@ -90,6 +90,11 @@ function applyState(data) {
   siteExcluded = list.some(hostMatches);
 
   const ytEnabled = data.ytAdBlock !== false && isActive();
+  try {
+    if (hostMatches('youtube.com') || hostMatches('youtube-nocookie.com')) {
+      document.documentElement.setAttribute('data-shieldx-ytq', data.ytCalidad !== false ? '1' : '0');
+    }
+  } catch (_) {}
   propagateYTState(ytEnabled);
 
   // El anti-redirección no depende de la capa de ocultado: sigue activo en el
@@ -153,12 +158,25 @@ function recentGesture(ms) { return Date.now() - lastUserGesture < ms; }
 // Con tope en los clics, el segundo clic rápido no llegaba y la pestaña
 // rezagada creía que no la habías tocado. Va el instante del EVENTO, no el de
 // llegada: el service worker lo compara con cuándo se abrió otra pestaña.
-function noteGesture(tipo) {
+// Qué se pulsó: un botón que habla de descargar, un control cualquiera, o nada
+// en concreto. De eso depende cuánto se espera a que llegue el archivo.
+const PIDE_ARCHIVO_RE = /descarg|download|export|guardar|\bsave\b|baixar|t[ée]l[ée]charg|herunterladen|scarica|\bzip\b|\bpdf\b|\bcsv\b|\bxlsx?\b|\bdocx?\b|instal/i;
+function queSePulso(el) {
+  try {
+    const c = el.closest('a[href],button,[role="button"],[role="menuitem"],[role="option"],input,label,summary,[onclick]');
+    if (!c) return getComputedStyle(el).cursor === 'pointer' ? 'control' : '';
+    const t = [c.getAttribute('aria-label'), c.title, c.value, c.id, typeof c.className === 'string' ? c.className : '',
+      (c.textContent || '').slice(0, 120), c.getAttribute('href')].join(' ');
+    return c.hasAttribute('download') || PIDE_ARCHIVO_RE.test(t) ? 'archivo' : 'control';
+  } catch (_) { return ''; }
+}
+
+function noteGesture(tipo, objetivo) {
   const now = Date.now();
   if (tipo !== 'pointerdown' && now - lastGestureSent < 250) return;
   lastGestureSent = now;
   try {
-    chrome.runtime.sendMessage({ type: 'GESTURE', t: now }, () => void chrome.runtime.lastError);
+    chrome.runtime.sendMessage({ type: 'GESTURE', t: now, que: tipo === 'pointerdown' && objetivo ? queSePulso(objetivo) : '' }, () => void chrome.runtime.lastError);
   } catch (_) {}
 }
 
@@ -171,7 +189,7 @@ for (const type of ['pointerdown', 'keydown']) {
     // composedPath()[0] atraviesa el shadow DOM; e.target se queda en el host.
     const objetivo = (typeof e.composedPath === 'function' && e.composedPath()[0]) || e.target;
     if (objetivo && clickWantsCookieUI(objetivo)) restoreCookieUI();
-    noteGesture(type);
+    noteGesture(type, objetivo);
   }, true);
 }
 
@@ -181,7 +199,8 @@ window.addEventListener('__shieldx_guard_block', () => {
   try {
     d = JSON.parse(document.documentElement.getAttribute('data-sx-bloqueo') || '{}');
     document.documentElement.removeAttribute('data-sx-bloqueo');
-    sxGlobo(d.kind || 'popup', d.url || '');
+    // El permiso de notificaciones se para en silencio: no te pierdes nada.
+    if (d.kind !== 'notificaciones') sxGlobo(d.kind || 'popup', d.url || '');
   } catch (_) {}
   try {
     chrome.runtime.sendMessage({ type: 'GUARD_BLOCKED', kind: String(d.kind || 'popup'),
@@ -318,7 +337,8 @@ const AD_SCRIPT_PATTERNS = [
   '/widget/ads.', '/pagead.js',
   'adcolony.com', 'unityads.unity3d.com',
   // Analítica y experimentación
-  'google-analytics.com/analytics.js', 'google-analytics.com/gtag',
+  // analytics.js y gtag ya los corta la red; retirar aquí la etiqueta impedía
+  // que guard.js viera el fallo y contestase por ellos (atenderAnalitica).
   'google-analytics.com/ga.js',
   'optimizely.com', 'vwo.com', 'abtasty.com', 'ab-tasty.com',
   'kameleoon.com', 'convertexperiments.com',
@@ -894,9 +914,17 @@ function killAntiAdblock() {
 // clásico de redirección forzada, y location es inparcheable desde script.
 // Dentro del mismo sitio se respeta (hay webs legítimas que lo usan para
 // recargarse); hacia otro dominio se retira antes de que dispare.
-function baseDomain(h) {
-  return String(h || '').toLowerCase().replace(/^www\./, '').split('.').slice(-2).join('.');
+// "Mismo sitio" con dominios de tres piezas: cortar siempre por las dos últimas
+// daba "co.uk" y todas las webs británicas parecían la misma. En los alojamientos
+// compartidos cada subdominio es de un dueño distinto. Los de la administración
+// (gob.es, gov.uk) se dejan juntos: entre ellos se pasan trámites e identificación.
+const SUFIJO_COMPUESTO =
+  /^(?:(?:com|co|org|net|or|ne|gen|nom)\.[a-z]{2}|(?:github|gitlab)\.io|(?:netlify|vercel|web)\.app|(?:pages|workers)\.dev|(?:firebaseapp|herokuapp|blogspot|onrender)\.com)$/;
+function dominioBase(host) {
+  const p = String(host || '').toLowerCase().replace(/^www\./, '').split('.');
+  return p.slice(SUFIJO_COMPUESTO.test(p.slice(-2).join('.')) ? -3 : -2).join('.');
 }
+function baseDomain(h) { return dominioBase(h); }
 
 // Páginas cuyo ÚNICO trabajo es mandarte a otro sitio: google.com/url, los
 // rastreadores de clics de los correos, l.facebook.com, out.reddit.com, t.co…
@@ -1171,6 +1199,45 @@ function unlockScroll() {
   }
 }
 
+// La capa que envolvía el aviso. Facebook centra su tarjeta en varias cajas a
+// pantalla completa sin nombre de cookies: al ocultar solo la tarjeta quedaba
+// el velo gris, o una capa invisible que se comía los clics de "Iniciar sesión".
+// Se sube mientras el antepasado se haya quedado sin nada que ver, y se oculta
+// solo si tapa la página y hay página detrás. Si la web reutiliza esa capa para
+// otro diálogo, se le devuelve.
+function ocultarCapaVacia(desde) {
+  try {
+    let capa = null, tapa = false;
+    const vw = window.innerWidth || 1, vh = window.innerHeight || 1;
+    const cubre = (el) => {
+      const r = el.getBoundingClientRect();
+      return r.width >= vw * 0.9 && r.height >= vh * 0.85 && r.top < vh * 0.15 && r.bottom > vh * 0.85;
+    };
+    for (let p = desde.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+      if (p.getAttribute('data-sx-cookie') === '0' || tieneContenidoVisible(p)) break;
+      capa = p;
+      if (cubre(p)) tapa = true;
+    }
+    if (!capa) return;
+    if (!tapa) for (const h of capa.querySelectorAll('*')) if (isVisible(h) && cubre(h)) { tapa = true; break; }
+    // Sin nada fuera de ella es la raíz de una app que aún se está pintando.
+    if (!tapa || !tieneContenidoVisible(document.body)) return;
+    capa.setAttribute('data-sx-cookie', '1');
+    hide(capa);
+    const obs = new MutationObserver((ms) => {
+      if (capa.getAttribute('data-sx') !== '1') { obs.disconnect(); return; }
+      const nuevo = ms.some(m => m.target.closest && m.target.closest('[data-sx="1"]') === capa &&
+        [...m.addedNodes].some(n => n.nodeType === 1 && n.getAttribute('data-sx') !== '1' &&
+          ((n.textContent || '').trim().length > 3 || (n.querySelector && n.querySelector('input,img,iframe,button,video')))));
+      if (!nuevo) return;
+      obs.disconnect();
+      unhide(capa);
+      capa.removeAttribute('data-sx-cookie');
+    });
+    obs.observe(capa, { childList: true, subtree: true });
+  } catch (_) {}
+}
+
 // Oculta el banner y su backdrop, sin pulsar nada. Y no solo el nodo: muchos
 // banners tienen un envoltorio a página completa con clase de cookies (Marca:
 // .popup-disagreed-cookies, z-index 99999, 1009px) que no pasa los filtros por
@@ -1182,6 +1249,7 @@ function handleCookieContainer(node) {
   top.setAttribute('data-sx-cookie', '1');   // para poder restaurarlo a petición
   hide(top);
   hide(node);
+  ocultarCapaVacia(top);
   marcarLimpieza(top);
   unlockScroll();
   reportCookie();

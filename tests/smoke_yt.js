@@ -38,7 +38,9 @@ const PLAYER_JSON = {
 };
 let fetchesNativos = 0;
 let PLAYER_JSON_OVERRIDE = null;
-function nativeFetchStub(url) {
+let servidor = null;
+function nativeFetchStub(url, init) {
+  if (servidor) return servidor(url, init);
   fetchesNativos++;
   return Promise.resolve(new Response(JSON.stringify(PLAYER_JSON_OVERRIDE || PLAYER_JSON), {
     status: 200, headers: { 'content-type': 'application/json' },
@@ -46,8 +48,12 @@ function nativeFetchStub(url) {
 }
 
 global.window = {
-  location: { hostname: 'www.youtube.com', href: 'https://www.youtube.com/watch?v=x' },
-  addEventListener: (t, f) => { listeners[t] = f; },
+  location: { hostname: 'www.youtube.com', href: 'https://www.youtube.com/watch?v=x', origin: 'https://www.youtube.com', pathname: '/watch' },
+  addEventListener: (t, f) => {
+    const antes = listeners[t];
+    listeners[t] = antes ? (e) => { antes(e); f(e); } : f;
+  },
+  ytcfg: { get: () => '2.20261222.00.00' },
   // guard.js no corre aqui; youtube.js registra sus propios listeners de gesto
   fetch: nativeFetchStub,
 };
@@ -177,45 +183,12 @@ try {
     global.document.querySelector = () => null;
   }
 
-  // Cambiar de video = carga completa (2026-11: navegar dentro de YouTube
-  // castiga con ~12 s de espera; la carga completa arranca en ~3 s).
-  {
-    const asignadas = [];
-    global.window.location.assign = (u) => asignadas.push(u);
-    global.location.href = 'https://www.youtube.com/watch?v=AAA';
-    global.location.origin = 'https://www.youtube.com';
-    const clic = (href, extra, dentroDeBoton) => {
-      let prevenido = false;
-      const a = { getAttribute: () => href, target: '', contains: () => true };
-      const t = { closest: (sel) => (sel === 'a[href]' ? a : (dentroDeBoton ? {} : null)) };
-      listeners['click'](Object.assign({ button: 0, target: t,
-        preventDefault() { prevenido = true; }, stopImmediatePropagation() {} }, extra || {}));
-      return prevenido;
-    };
-    const casos = [
-      [clic('/watch?v=BBB&list=X'), true, 'clic en otro video -> carga completa'],
-      [clic('/watch?v=AAA&t=30s'), false, 'enlace al mismo video (minuto) -> se deja a YouTube'],
-      [clic('/watch?v=BBB', { ctrlKey: true }), false, 'Ctrl+clic (pestaña nueva) se respeta'],
-      [clic('/watch?v=BBB', null, true), false, 'boton dentro de la miniatura (Ver mas tarde) se respeta'],
-      [clic('/results?search_query=x'), false, 'enlaces que no son de video no se tocan'],
-    ];
-    for (const [got, want, desc] of casos) {
-      const ok = got === want;
-      console.log((ok ? 'OK  ' : 'FALLO') + '  ' + desc);
-      if (!ok) process.exit(1);
-    }
-    asignadas.length = 0;
-    listeners['yt-navigate-start']({ detail: { pageType: 'watch', url: '/watch?v=CCC' } });
-    const okNav = asignadas.length === 1 && asignadas[0].includes('v=CCC');
-    console.log((okNav ? 'OK  ' : 'FALLO') + '  autoplay/siguiente (yt-navigate-start) -> carga completa');
-    if (!okNav) process.exit(1);
-  }
-
   // La poda de fetch: /player y /get_watch pierden los anuncios (esten al
   // nivel que esten) y conservan el video; ad_break y las URLs ajenas pasan
   // tal cual.
   (async () => {
     let fallos = 0;
+    const ver = (ok, desc) => { console.log((ok ? 'OK  ' : 'FALLO') + '  ' + desc); if (!ok) fallos++; };
     const caso = async (url, esperaPoda, desc) => {
       const r = await global.window.fetch(url);
       const d = await r.json();
@@ -266,6 +239,96 @@ try {
         if (!ok) fallos++;
       }
       PLAYER_JSON_OVERRIDE = null;
+    }
+
+    // ── El flujo de video sin anuncios ──
+    {
+      const zlib = require('zlib');
+      const peticiones = [];
+      let rechaza = [], adSlots = [{ x: 1 }], extra = {}, redCaida = false;
+      servidor = async (input, init) => {
+        const req = new Request(input instanceof Request ? input : new URL(input, 'https://www.youtube.com').href, init);
+        const cuerpo = Buffer.from(await req.arrayBuffer());
+        const j = JSON.parse((cuerpo[0] === 0x1f ? zlib.gunzipSync(cuerpo) : cuerpo).toString());
+        peticiones.push({ url: req.url, j });
+        const pr = j.playerRequest || j;
+        const previa = !!pr.params;
+        if (previa && redCaida) throw new TypeError('sin red');
+        const r = Object.assign({
+          playabilityStatus: { status: previa && rechaza.includes(pr.params) ? 'UNPLAYABLE' : 'OK' },
+          videoDetails: Object.assign({ videoId: pr.videoId }, extra),
+          streamingData: { de: previa ? pr.params : 'original', adaptiveFormats: [1, 2, 3] },
+          playbackTracking: { de: previa ? 'previa' : 'original' },
+          playerConfig: { audioConfig: previa ? { muteOnStart: true } : { loudnessDb: 1 },
+            mediaCommonConfig: { mediaUstreamerRequestConfig: { de: previa ? 'previa' : 'original' } } },
+        }, previa ? {} : { adPlacements: [{ a: 1 }], adSlots, cards: { c: 1 } });
+        return new Response(JSON.stringify(j.playerRequest ? [{ playerResponse: r }] : r));
+      };
+      const pedir = async (id, cliente, url, params) => {
+        peticiones.length = 0;
+        const pr = { videoId: id, playbackContext: { contentPlaybackContext: { currentUrl: url || '/watch?v=' + id } } };
+        if (params) pr.params = params;
+        const r = await global.window.fetch(new Request('https://www.youtube.com/youtubei/v1/get_watch?p=1',
+          { method: 'POST', headers: { 'content-encoding': 'gzip' },
+            body: zlib.gzipSync(JSON.stringify({ context: { client: Object.assign({ clientName: 'WEB' }, cliente) }, playerRequest: pr })) }));
+        await new Promise(ok => setTimeout(ok, 5));
+        return (await r.json())[0].playerResponse;
+      };
+      const asignadas = [];
+      global.window.location.assign = (u) => asignadas.push(u);
+
+      let r = await pedir('AAAAAAAAAAA');
+      ver(r.streamingData.de === 'eAFgAQ' && r.playerConfig.mediaCommonConfig.mediaUstreamerRequestConfig.de === 'previa',
+        'anuncio con castigo: el flujo de video es el de la previsualizacion');
+      ver(!r.adPlacements && !(r.adSlots || []).length, 'y no queda ningun anuncio');
+      ver(!!r.cards && r.playbackTracking.de === 'original' && !('muteOnStart' in r.playerConfig.audioConfig),
+        'tarjetas, historial y sonido siguen siendo los del video normal');
+      ver(peticiones.length === 2 && !peticiones.some(p => /search/.test(p.url)) &&
+          !peticiones.find(p => /get_watch/.test(p.url)).j.playerRequest.params,
+        'la peticion original sale intacta y no se hace ninguna busqueda');
+
+      adSlots = [];
+      r = await pedir('AAAAAAAAAAA');
+      ver(r.streamingData.de === 'original' && !r.adPlacements, 'sin castigo no se cambia nada: solo se poda');
+      adSlots = [{ x: 1 }];
+
+      global.window.ytInitialData = { contents: { items: [{ videoRenderer: { videoId: 'BBBBBBBBBBB',
+        inlinePlaybackEndpoint: { watchEndpoint: { videoId: 'BBBBBBBBBBB', playerParams: 'YAHIAQPASE' } } } }] } };
+      rechaza = ['eAFgAQ'];
+      r = await pedir('BBBBBBBBBBB');
+      ver(r.streamingData.de === 'YAHIAQPASE', 'si YouTube cierra la marca generica, se usa el pase de la miniatura');
+
+      r = await pedir('CCCCCCCCCCC');
+      ver(r.streamingData.de === 'original' && r.playabilityStatus.status === 'OK' && !r.adPlacements && asignadas.length === 0,
+        'todo rechazado: el video original se ve igualmente (y una precarga no recarga la pagina)');
+      listeners['yt-navigate-start']({ detail: { pageType: 'watch', url: '/watch?v=CCCCCCCCCCC&list=L' } });
+      await pedir('CCCCCCCCCCC');
+      ver(asignadas.length === 1 && asignadas[0].includes('list=L'), 'solo si navegabas a el se recurre a la carga completa');
+      rechaza = [];
+
+      redCaida = true;
+      r = await pedir('AAAAAAAAAAA');
+      ver(r.playabilityStatus.status === 'OK', 'si la segunda peticion falla, el video original llega igual');
+      redCaida = false;
+
+      extra = { isLive: true };
+      r = await pedir('DDDDDDDDDDD');
+      ver(r.streamingData.de === 'eAFgAQ' && !(r.adSlots || []).length, 'un directo tambien recibe el flujo limpio');
+      rechaza = ['eAFgAQ'];
+      r = await pedir('DDDDDDDDDDD');
+      ver(r.streamingData.de === 'original' && r.adSlots.length === 1, 'y si no lo hay, el directo no se toca');
+      rechaza = [];
+      extra = {};
+      await pedir('EEEEEEEEEEE', { clientName: 'WEB_REMIX' });
+      ver(peticiones.length === 1, 'YouTube Music: ninguna peticion de mas');
+      await pedir('EEEEEEEEEEE', null, '/shorts/EEEEEEEEEEE');
+      ver(peticiones.length === 1, 'Shorts: ninguna peticion de mas');
+      await pedir('EEEEEEEEEEE', null, null, 'YAHIx');
+      ver(peticiones.length === 1, 'la previsualizacion de las miniaturas se deja como esta');
+      listeners['__shieldx_yt_toggle']({ detail: { enabled: false } });
+      r = await pedir('FFFFFFFFFFF');
+      ver(peticiones.length === 1 && !!r.adPlacements, 'apagado: no se toca nada');
+      servidor = null;
     }
     if (fallos) process.exit(1);
   })();

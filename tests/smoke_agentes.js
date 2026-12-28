@@ -49,7 +49,7 @@ const grupos = [{ id: 10, title: '⌛Claude' }, { id: 20, title: 'ChatGPT' }];
 const actualizadas = [];
 const real = {
   runtime: { id: 'shieldx', lastError: null },
-  storage: { local: {
+  storage: { session: { get(_, cb) { cb({}); }, set(_, cb) { if (cb) cb(); } }, local: {
     get(keys, cb) { const o = {}; for (const k of [].concat(keys)) o[k] = store[k]; cb(o); },
     set(o, cb) { Object.assign(store, o); if (cb) cb(); },
   } },

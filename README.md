@@ -49,6 +49,13 @@ verdad:
   —el `popup` de OAuth, el de configuración— salía bloqueada. Ahora también
   cuenta el control hecho a mano; la trampa clásica (el `cursor:pointer` puesto
   sobre una capa a pantalla completa o sobre el `body`) sigue sin contar.
+- **Descargas que tardan o vienen de otro dominio.** Si pulsas algo que habla de
+  descargar, el archivo tiene 30 minutos para llegar (5 si es un programa); con
+  otro botón, 3 minutos. Se sabe de qué pestaña salió aunque venga de un CDN. En
+  los sitios que excluyes no se vigila nada, y donde pulsas **Permitir** no se
+  vuelve a preguntar, salvo por programas.
+- **Pagos e inicios de sesión.** Las ventanas y saltos a PayPal, Stripe, Redsys,
+  Cl@ve, Google, Apple, Microsoft… no se tratan como anuncios.
 - **Descargas que pides.** El botón «Exportar» que crea un `<a download>` o un
   `blob:` al vuelo funciona; el pop-under que crea un `<a target="_blank">`
   hacia otro dominio, no.
@@ -93,10 +100,15 @@ Tres capas, medidas contra el YouTube real:
    `next`) se sacan de su lista los elementos que solo son anuncio. **Jamás
    bloquea la petición**: ante cualquier error se entrega la respuesta
    original. `/player/ad_break` se deja pasar a propósito.
-   Desde 2026-11, al quitar el anuncio el servidor impone una espera antes del
-   vídeo (orden de *backoff* firmada en el protocolo SABR, ~10-15 s al navegar
-   entre vídeos). No se puede saltar desde el navegador: forzarla a 0 solo
-   genera reintentos rechazados. Sin bloquear, los anuncios duran 15-39 s.
+   Si la respuesta trae `adSlots`, quitarlos no basta: el servidor castiga el
+   flujo de vídeo con 5-13 s de espera. Por eso, en paralelo a la petición
+   original, se pide el flujo que YouTube da a la **previsualización** de las
+   miniaturas (`params: "eAFgAQ"` en `/youtubei/v1/player`, ~85 ms), que viene
+   sin anuncios y sin castigo, y se cambia **solo** el flujo de vídeo. Mismos
+   formatos, mismo vídeo; controles, subtítulos, tarjetas e historial siguen
+   siendo los de la respuesta original. Vale también para directos (conservan
+   el retroceso). Medido el 2026-12-28: 1,4-2 s entre vídeos y ~2-3 s en una
+   carga completa. Si la previsualización falla, el vídeo original se ve igual.
 2. **Salto activo**: si aun así entra un anuncio, se pulsa «Saltar» si existe;
    si no (lo normal desde 2026-11), se silencia y se lleva a su final, con
    salvaguarda: si el `<video>` dura lo mismo que el vídeo real
@@ -233,9 +245,9 @@ otra extensión: expórtalos antes desde el popup e impórtalos después.
 - **«Desactiva las extensiones en modo de desarrollador».** Es un aviso normal
   de Chrome para las extensiones descomprimidas. Ciérralo; ShieldX sigue
   activo.
-- **YouTube tarda en arrancar el vídeo.** Desde noviembre de 2026, YouTube
-  impone una espera desde su servidor cuando no se ve el anuncio. Está
-  explicado en [YouTube](#youtube).
+- **YouTube tarda en arrancar el vídeo.** Si pasa de unos 5 segundos siempre,
+  YouTube habrá cambiado algo del flujo de previsualización. Está explicado en
+  [YouTube](#youtube).
 - **Una web se rompe.** Pulsa **Este sitio** en el popup para excluirla, o
   `Alt+Shift+S`.
 
@@ -245,6 +257,8 @@ otra extensión: expórtalos antes desde el popup e impórtalos después.
 - **Este sitio** — excluye el dominio actual, también a nivel de red.
 - **Aviso de cookies · MOSTRAR** — devuelve a la página el banner que se ocultó,
   por si quieres responderlo.
+- **Calidad en YouTube** — sube la calidad a la que llena tu pantalla (1080p como
+  mínimo si existe). Si eliges una a mano, manda la tuya.
 - **Anuncios YouTube** · **Anti-redirección** · **Descargas vigiladas** — cada capa por separado.
 
 ## Qué NO hace

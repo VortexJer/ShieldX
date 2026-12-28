@@ -1,5 +1,5 @@
 // Lanza toda la batería y resume. `node tests/run.js`
-const { execFileSync } = require('child_process');
+const { execFile } = require('child_process');
 const path = require('path');
 
 const suites = [
@@ -17,20 +17,22 @@ const suites = [
   ['smoke_yt.js',         'YouTube: poda, salto y aviso anti-adblock'],
   ['smoke_popup.js',      'popup: interruptores, estado y correo'],
   ['smoke_background.js', 'service worker: descargas, contadores, exclusion'],
+  ['smoke_agentes.js',    'navegación de Claude/Codex y descargas pedidas'],
+  ['smoke_decididas.js',  'avisos de descarga ya decididos no vuelven'],
   ['smoke_rules.js',      'integridad de manifest y reglas de red'],
 ];
 
 let totalOk = 0, totalFallos = 0, rotas = [];
 
-for (const [fichero, que] of suites) {
-  let salida = '', ok = true;
-  try {
-    salida = execFileSync(process.execPath, [path.join(__dirname, fichero)],
-      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-  } catch (e) {
-    ok = false;
-    salida = (e.stdout || '') + (e.stderr || '');
-  }
+// Todas a la vez: cada una es un proceso aparte y no comparten nada.
+const lanzar = (fichero) => new Promise((listo) => execFile(process.execPath,
+  [path.join(__dirname, fichero)], { encoding: 'utf8' },
+  (e, out, err) => listo({ ok: !e, salida: e ? (out || '') + (err || '') : out })));
+
+(async () => {
+const resultados = await Promise.all(suites.map(([f]) => lanzar(f)));
+for (const [i, [fichero, que]] of suites.entries()) {
+  const { ok, salida } = resultados[i];
   const okN = (salida.match(/^OK/gm) || []).length;
   const falloN = (salida.match(/^FALLO/gm) || []).length;
   totalOk += okN; totalFallos += falloN;
@@ -46,3 +48,4 @@ for (const [fichero, que] of suites) {
 console.log(`\n${totalOk} comprobaciones en ${suites.length} ficheros` +
   (rotas.length ? ` — ${totalFallos} FALLOS, rotos: ${rotas.join(', ')}` : ' — todo correcto'));
 process.exit(totalFallos || rotas.length ? 1 : 0);
+})();

@@ -158,6 +158,9 @@ comprobar('y el texto pasa a PAUSADO', r.nodos.stText.textContent === 'PAUSADO')
 r.nodos.ytToggle.checked = false;
 r.escuchas.ytToggle.change();
 comprobar('apagar YouTube escribe ytAdBlock=false', r.escrito.ytAdBlock === false);
+r.nodos.ytqToggle.checked = false;
+r.escuchas.ytqToggle.change();
+comprobar('apagar la calidad alta escribe ytCalidad=false', r.escrito.ytCalidad === false);
 
 // Anti-redireccion y descargas.
 r.nodos.guardToggle.checked = false;

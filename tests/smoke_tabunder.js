@@ -26,6 +26,7 @@ const disparar = (ruta, ...a) => { for (const f of oyentes[ruta] || []) f(...a);
 const store = { enabled: true, guardEnabled: true, siteExcluded: [] };
 const urls = { 1: 'https://descargas.example/pelicula', 2: 'about:blank' };
 const actualizadas = [];
+let activa = 0;
 const aPestana = [];
 const real = {
   runtime: { id: 'test', lastError: null },
@@ -34,7 +35,7 @@ const real = {
     set(o, cb) { Object.assign(store, o); if (cb) cb(); },
   } },
   tabs: {
-    get(id, cb) { cb({ id, url: urls[id] }); },
+    get(id, cb) { cb({ id, url: urls[id], active: id === activa }); },
     update(id, o, cb) { actualizadas.push([id, o.url]); if (cb) cb(); },
     sendMessage(id, msg, opt, cb) { aPestana.push([id, msg]); if (cb) cb(); },
   },
@@ -71,7 +72,6 @@ comprobar('la pestaña rezagada se devuelve a la página que tenía',
 carga(1);
 comprobar('al recargar sale el globito con el destino bloqueado',
   aPestana.some(([id, m]) => id === 1 && m.type === 'SX_GLOBO' && m.kind === 'tabunder' && /estafa/.test(m.url)));
-comprobar('cuenta como redirección bloqueada', store.redirectsBlocked === 1);
 
 // 2. Dentro del mismo sitio se deja ("gracias por descargar", paso 2 de un
 //    trámite…): el tab-under de verdad manda a OTRO sitio.
@@ -177,4 +177,30 @@ disparar('chrome.webNavigation.onCommitted', { tabId: 1, frameId: 0, url: 'https
 comprobar('una rezagada servida desde caché (sin webRequest) también se devuelve',
   actualizadas.some(([id, u]) => id === 1 && u === urls[1]));
 
-process.exitCode = fallos ? 1 : 0;
+// 9. Pestaña a la vista: Atrás y la barra son tuyos; lo demás sigue sin colar.
+const confirma = (tab, url, q) => disparar('chrome.webNavigation.onCommitted', { tabId: tab, frameId: 0, url, transitionQualifiers: q || [] });
+activa = 1;
+actualizadas.length = 0;
+abre(1, 12); navega(1, 'https://buscador.example/lista'); confirma(1, 'https://buscador.example/lista', ['forward_back']);
+comprobar('tu botón Atrás a otro sitio no se revierte', actualizadas.length === 0);
+abre(1, 13); navega(1, 'https://estafa.example/e');
+comprobar('a la vista se espera a confirmar', actualizadas.length === 0);
+confirma(1, 'https://estafa.example/e');
+comprobar('y si no fuiste tú, se devuelve', actualizadas.some(([id]) => id === 1));
+activa = 0;
+
+// 10. Pago e inicio de sesión tras abrir una ventana (factura, condiciones…).
+actualizadas.length = 0;
+for (const d of ['https://www.paypal.com/checkout', 'https://sis.redsys.es/sis/realizarPago', 'https://pasarela.clave.gob.es/', 'https://accounts.google.com/o/oauth2/auth']) {
+  abre(1, 14); navega(1, d); confirma(1, d);
+}
+comprobar('pasarelas de pago e inicios de sesión no se revierten', actualizadas.length === 0);
+abre(1, 15); navega(1, 'https://paypal.com.estafa.example/x');
+comprobar('un dominio que imita a PayPal sí', actualizadas.length === 1);
+
+// Los contadores se guardan en lote a los 500 ms, sin perder ninguno.
+setTimeout(() => {
+  comprobar('cada redirección bloqueada cuenta, aunque lleguen seguidas',
+    store.redirectsBlocked >= 2 && store.redirectsBlocked === store.blockedTotal);
+  process.exit(fallos ? 1 : 0);
+}, 700);

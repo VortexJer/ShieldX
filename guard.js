@@ -65,6 +65,7 @@
   let gesturePath   = null;
   let openedInGesture = 0;
   let lastGestureId = 0;
+  let fuerzaGesto = null;
 
   function onGesture(e) {
     if (!e.isTrusted) return;          // los clics sintéticos no cuentan
@@ -76,6 +77,10 @@
     gestureTarget = (gesturePath && gesturePath[0]) || e.target;
     openedInGesture = 0;
     lastGestureId++;
+    // Se mide AHORA: los menús se desmontan al pulsar, y fuera del documento un
+    // <div> ya no tiene ni cursor ni tamaño (parecía un clic en la nada).
+    fuerzaGesto = null;
+    if (e.type !== 'keydown') { try { fuerzaGesto = medirFuerza(); } catch (_) {} }
   }
 
   // En captura, para verlo antes que los handlers de la página.
@@ -121,6 +126,10 @@
 
   // 0 = no fue sobre nada pulsable · 1 = heurística de cursor · 2 = control real
   function gestureStrength() {
+    if (fuerzaGesto === null) fuerzaGesto = medirFuerza();
+    return fuerzaGesto;
+  }
+  function medirFuerza() {
     // El camino compuesto atraviesa las fronteras de shadow DOM, que es
     // justo donde closest() se detiene.
     if (gesturePath) {
@@ -153,9 +162,15 @@
     return Date.now() - lastGesture <= MARGEN[fuerza];
   }
 
-  // Sitio "base" (ejemplo.com de www.ejemplo.com / cdn.ejemplo.com).
-  function sitio(host) {
-    return String(host || '').toLowerCase().replace(/^www\./, '').split('.').slice(-2).join('.');
+  // "Mismo sitio" con dominios de tres piezas: cortar siempre por las dos últimas
+  // daba "co.uk" y todas las webs británicas parecían la misma. En los alojamientos
+  // compartidos cada subdominio es de un dueño distinto. Los de la administración
+  // (gob.es, gov.uk) se dejan juntos: entre ellos se pasan trámites e identificación.
+  const SUFIJO_COMPUESTO =
+    /^(?:(?:com|co|org|net|or|ne|gen|nom)\.[a-z]{2}|(?:github|gitlab)\.io|(?:netlify|vercel|web)\.app|(?:pages|workers)\.dev|(?:firebaseapp|herokuapp|blogspot|onrender)\.com)$/;
+  function dominioBase(host) {
+    const p = String(host || '').toLowerCase().replace(/^www\./, '').split('.');
+    return p.slice(SUFIJO_COMPUESTO.test(p.slice(-2).join('.')) ? -3 : -2).join('.');
   }
 
   // ¿Adónde va? 'mismo' (mismo sitio), 'blanco' (about:blank / vacío: se
@@ -170,8 +185,22 @@
       const d = new URL(u, location.href);
       if (d.protocol === 'blob:' || d.protocol === 'data:') return 'mismo';
       if (d.protocol !== 'http:' && d.protocol !== 'https:') return 'otro';
-      return sitio(d.hostname) === sitio(location.hostname) ? 'mismo' : 'otro';
+      return dominioBase(d.hostname) === dominioBase(location.hostname) ? 'mismo' : 'otro';
     } catch (_) { return 'otro'; }
+  }
+
+  // Inicio de sesión, pago y compartir: ningún anuncio te manda aquí, y son las
+  // ventanas que más duele perder.
+  const DESTINO_FIABLE = new RegExp('(?:^|\\.)(?:' + [
+    'accounts\\.google\\.com', 'accounts\\.youtube\\.com', 'appleid\\.apple\\.com', 'login\\.live\\.com',
+    'login\\.microsoft(?:online)?\\.com', 'github\\.com', 'gitlab\\.com', 'facebook\\.com', 'x\\.com', 'twitter\\.com',
+    'linkedin\\.com', 'discord\\.com', 'okta\\.com', 'auth0\\.com', 'paypal\\.com', 'stripe\\.com', 'klarna\\.com',
+    'redsys\\.es', 'sermepa\\.es', 'adyen\\.com', 'whatsapp\\.com', 'wa\\.me', 't\\.me', 'telegram\\.me',
+    'gob\\.es', 'cert\\.fnmt\\.es',
+  ].join('|') + ')$', 'i');
+  function destinoFiable(url) {
+    try { const d = new URL(url, location.href); return d.protocol === 'https:' && DESTINO_FIABLE.test(d.hostname); }
+    catch (_) { return false; }
   }
 
   // La propia marca del navegador: ¿hay activación de usuario ahora mismo?
@@ -188,6 +217,9 @@
     if (a === 'mismo') {
       return Date.now() - lastGesture <= MARGEN[2] || activacionNavegador();
     }
+    // El botón de pago o de "Entrar con…" suele vivir en un iframe: el clic cae
+    // allí y la ventana la abre esta página. La activación del navegador sí lo sabe.
+    if (destinoFiable(url)) return Date.now() - lastGesture <= MARGEN[2] || activacionNavegador();
     if (openedInGesture >= 1) return false;   // ráfaga de ventanas
     return gestureAuthorizes();
   }
@@ -399,8 +431,15 @@
   // sobre un control real (el botón "Activar avisos" de tu correo o de tu
   // banco). Si no, la página recibe "default", como si hubieras cerrado el
   // cuadro, y nada se rompe.
+  function enMarcoAjeno() {
+    if (window === window.top) return false;
+    try { return window.top.location.origin !== location.origin; } catch (_) { return true; }
+  }
   function permisoPedidoPorTi() {
     if (!enabled()) return true;
+    // En un iframe de otro sitio Chrome ya no enseña el cuadro: no hay nada que
+    // parar, y avisar de ello era ruido (el Meet que Gmail lleva dentro).
+    if (enMarcoAjeno()) return true;
     return gestureStrength() >= 1 && Date.now() - lastGesture <= MARGEN[2];
   }
   try {
@@ -432,6 +471,65 @@
       };
     }
   } catch (_) {}
+
+  // ── Botones que esperan a Google Analytics ────────────────────────────────
+  // Hay enlaces que navegan dentro de hitCallback / event_callback ("apunta el
+  // clic y luego llévame"), y formularios que se envían cuando ga() está listo.
+  // Con Analytics bloqueado esa respuesta no llega y el botón no hace nada.
+  // Solo si su script falla de verdad se contesta en su lugar. No se envía nada.
+  const nada = () => {};
+  function sustituirGa() {
+    const nombre = typeof window.GoogleAnalyticsObject === 'string' ? window.GoogleAnalyticsObject : 'ga';
+    const previo = window[nombre];
+    if (typeof previo !== 'function' || previo.loaded) return;   // no la usa, o cargó de otro sitio
+    const avisar = (args) => {
+      for (const a of args) {
+        if (!a || typeof a !== 'object' || typeof a.hitCallback !== 'function') continue;
+        const f = a.hitCallback;
+        a.hitCallback = nada;                                    // una sola vez
+        setTimeout(f, 0);
+      }
+    };
+    const tracker = { get: nada, set: nada, send: (...a) => avisar(a) };
+    const ga = (...args) => {
+      if (typeof args[0] === 'function') { const f = args[0]; setTimeout(() => f(tracker), 0); return; }
+      avisar(args);
+    };
+    Object.assign(ga, { create: () => tracker, getByName: () => tracker, getAll: () => [tracker],
+      remove: nada, loaded: true, q: [] });
+    window[nombre] = ga;
+    for (const a of Array.from(previo.q || [])) { try { ga(...a); } catch (_) {} }
+  }
+
+  let gtagAtendido = false;
+  function sustituirGtag() {
+    const capa = window.dataLayer;
+    if (gtagAtendido || !Array.isArray(capa)) return;
+    gtagAtendido = true;
+    const vistos = new WeakSet();
+    const atender = (e) => {
+      if (!e || typeof e !== 'object' || vistos.has(e)) return;
+      vistos.add(e);
+      let f = null;
+      if (e[0] === 'event' && e[2] && typeof e[2].event_callback === 'function') f = e[2].event_callback;
+      else if (e[0] === 'get' && typeof e[3] === 'function') f = e[3];
+      // Si además hay un Tag Manager de verdad, contesta él.
+      if (f) setTimeout(() => { if (!window.google_tag_manager) f(); }, 0);
+    };
+    const push = capa.push;
+    capa.push = function (...x) { const r = push.apply(this, x); x.forEach(atender); return r; };
+    Array.from(capa).forEach(atender);
+  }
+
+  window.addEventListener('error', (e) => {
+    const s = e.target;
+    if (!enabled() || !s || s.tagName !== 'SCRIPT') return;
+    const src = String(s.src || '');
+    try {
+      if (/^https?:\/\/([\w-]+\.)?google-analytics\.com\/analytics\.js/.test(src)) sustituirGa();
+      else if (/^https?:\/\/([\w-]+\.)?(googletagmanager|google-analytics)\.com\/gtag\/js/.test(src)) sustituirGtag();
+    } catch (_) {}
+  }, true);
 
   // ── Sobre la navegación forzada por location ──────────────────────────────
   // Verificado en Chrome real: location.assign/replace y el setter de href son

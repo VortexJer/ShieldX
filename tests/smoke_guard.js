@@ -352,5 +352,68 @@ aperturasReales = 0;
 r = global.window.open('https://lo-que-sea.example');
 comprobar('con el guard apagado, todo pasa', aperturasReales === 1 && r.real === true);
 
-console.log(fallos === 0 ? '\nTodo correcto' : `\n${fallos} fallo(s)`);
-process.exit(fallos === 0 ? 0 : 1);
+guardAttr = '1';
+
+// 23. Dominios de tres piezas: dos webs .co.uk no son la misma web.
+{
+  const antes = global.location.hostname;
+  const prueba = (aqui, alli) => {
+    global.location.hostname = aqui;
+    aperturasReales = 0;
+    gesto(fondo);
+    global.window.open('https://' + alli + '/x');
+    return aperturasReales === 1;
+  };
+  comprobar('tienda.co.uk -> anuncio.co.uk es OTRO sitio', !prueba('www.tienda.co.uk', 'anuncio.co.uk'));
+  comprobar('uno.github.io -> dos.github.io es OTRO sitio', !prueba('uno.github.io', 'dos.github.io'));
+  comprobar('www.tienda.co.uk -> pago.tienda.co.uk es el mismo', prueba('www.tienda.co.uk', 'pago.tienda.co.uk'));
+  comprobar('sede.madrid.gob.es -> clave.gob.es (administración) se deja', prueba('sede.hacienda.gob.es', 'pasarela.clave.gob.es'));
+  global.location.hostname = antes;
+}
+
+// 23b. Destinos de confianza: el clic cae en un iframe (botón de PayPal, "Entrar
+// con Google") y la ventana la abre esta página, sin gesto propio.
+{
+  const reloj = Date.now; Date.now = () => reloj() + 3600000;
+  const abre = (url) => { const n = aperturasReales; global.window.open(url); return aperturasReales > n; };
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { userActivation: { isActive: true, hasBeenActive: true } } });
+  comprobar('PayPal con activación del navegador: se abre', abre('https://www.paypal.com/checkoutnow'));
+  comprobar('y Google también', abre('https://accounts.google.com/o/oauth2/v2/auth'));
+  comprobar('un dominio que imita a PayPal no', !abre('https://paypal.com.estafa.example/'));
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { userActivation: { isActive: false, hasBeenActive: false } } });
+  comprobar('sin activación, ni PayPal', !abre('https://www.paypal.com/checkoutnow'));
+  Date.now = reloj;
+}
+
+// 23c. El menú se desmonta al pulsar: la fuerza del clic es la de ese momento.
+{
+  const opcion = Object.assign(new global.HTMLElement(), { cursor: 'pointer' });
+  opcion.closest = (s) => (opcion.isConnected && s.includes('button') ? opcion : null);
+  gesto(opcion); opcion.isConnected = false; opcion.cursor = 'auto';
+  const n = aperturasReales; global.window.open('https://socio.example/oferta');
+  comprobar('opción de menú que desaparece al pulsarla: su ventana se abre', aperturasReales === n + 1);
+}
+
+// 24. Analytics bloqueado: los botones que esperan su respuesta funcionan.
+(async () => {
+  const falla = (src) => handlers.error.forEach(f => f({ target: { tagName: 'SCRIPT', src } }));
+  let navego = 0, listo = 0, evento = 0, antes = 0;
+  const ga = function () { (ga.q = ga.q || []).push(arguments); };
+  global.window.ga = ga;
+  ga('create', 'UA-1'); ga(() => { listo++; });
+  falla('https://www.google-analytics.com/analytics.js');
+  global.window.ga('send', 'event', 'enlace', 'clic', { hitCallback: () => navego++ });
+  global.window.dataLayer = [];
+  const gtag = function () { global.window.dataLayer.push(arguments); };
+  gtag('event', 'compra', { event_callback: () => antes++ });
+  falla('https://www.googletagmanager.com/gtag/js?id=G-1');
+  gtag('event', 'clic', { event_callback: () => evento++ });
+  const intacta = () => {};
+  global.window.ga2 = intacta;
+  falla('https://otra.example/analytics.js');
+  await new Promise(r => setTimeout(r, 30));
+  comprobar('ga: ready y hitCallback contestan una vez', listo === 1 && navego === 1);
+  comprobar('gtag: event_callback contesta, antes y después del fallo', antes === 1 && evento === 1);
+  console.log(fallos === 0 ? '\nTodo correcto' : `\n${fallos} fallo(s)`);
+  process.exit(fallos === 0 ? 0 : 1);
+})();

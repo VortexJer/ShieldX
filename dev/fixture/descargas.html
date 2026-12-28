@@ -1,0 +1,11 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><title>ShieldX — descargas legítimas</title>
+<style>body{font:16px system-ui;padding:20px}button,a{display:block;margin:12px 0}</style>
+<h1>Descargas que pides tú (todas deben llegar)</h1>
+<a id="d1" href="/file.bin?n=1" download="d1.txt">1. Enlace con download</a>
+<button id="d2" onclick="setTimeout(()=>{location.href='http://127.0.0.1:8099/file.bin?n=2'},25000)">2. Exportar (el servidor tarda 25 s, otro dominio)</button>
+<button id="d3" onclick="const a=document.createElement('a');a.href=window.URL.createObjectURL(new Blob(['a,b']));a.download='d3.csv';a.click()">3. Exportar CSV (blob)</button>
+<button id="d4" onclick="const f=document.createElement('iframe');f.style.display='none';f.src='http://127.0.0.1:8099/file.bin?n=4';document.body.append(f)">4. Descargar por iframe oculto</button>
+<a id="d5" href="http://127.0.0.1:8099/file.bin?n=5" target="_blank" rel="noreferrer">5. Pestaña nueva, otro sitio, sin referrer</a>
+<button id="d6" onclick="for(const n of [61,62])setTimeout(()=>{const a=document.createElement('a');a.href=window.URL.createObjectURL(new Blob([n]));a.download='d'+n+'.txt';a.click()},n)">6. Dos archivos a la vez</button>
+<form action="/file.bin" method="post"><button id="d7" name="n" value="7">7. Formulario</button></form>
+<script>if(location.hash==='#auto')setTimeout(()=>{location.href='/file.bin?n=auto'},1500)</script>

@@ -1,4 +1,10 @@
-// ShieldX – YouTube Ad Skipper v15 (ShieldX 11.9.1.1)
+// ShieldX – YouTube Ad Skipper v16 (ShieldX 11.9.3.70)
+// Cambios v16 (idea del usuario, medida en vivo 2026-12-28):
+//  - El flujo de video se pide como lo pide la PREVISUALIZACION de las
+//    miniaturas, que no lleva anuncios ni la espera de castigo. Ya no hace falta
+//    recargar la pagina en cada video. Ver "El flujo de video sin anuncios".
+//  - Calidad: la que llena tu pantalla, nunca menos de 1080p si el video la da.
+//  - El aviso de "video no disponible" / edad ya no se borra: es de verdad.
 // Cambios v15 (formato nuevo de YouTube, medido en vivo 2026-11):
 //  - Poda en los DATOS de todo lo que trae anuncios: reproductor (get_watch,
 //    player, Shorts) y tambien feed, busqueda y columna lateral (browse,
@@ -33,7 +39,7 @@
 'use strict';
 
 (function YouTubeBlocker() {
-  if (!location.hostname.includes('youtube.com')) return;
+  if (!/(^|\.)youtube(-nocookie)?\.com$/.test(location.hostname)) return;
   if (window.__shieldxYTv13) return;   // idempotente (recargas del content script)
   window.__shieldxYTv13 = true;
 
@@ -135,6 +141,11 @@
     if (!item || typeof item !== 'object' || Array.isArray(item)) return false;
     for (const k in item) {
       if (AD_RENDERERS.has(k)) return true;
+      // Shorts patrocinados: { command: { reelWatchEndpoint: { adClientParams: { isAd } } } }
+      if (k === 'command') {
+        const r = item[k] && item[k].reelWatchEndpoint;
+        if (r && r.adClientParams && r.adClientParams.isAd) return true;
+      }
       const v = item[k];
       // richItemRenderer / richSectionRenderer / reelItem... -> { content: { adSlotRenderer } }
       if (v && typeof v === 'object' && v.content && typeof v.content === 'object') {
@@ -142,6 +153,20 @@
       }
     }
     return false;
+  }
+
+  // ── Pases de previsualizacion (segunda opcion) ───────────────────────────
+  // Las miniaturas que se previsualizan traen un parametro firmado para SU
+  // video ("YAHI…") que tambien da el flujo sin anuncios. Solo se guarda el que
+  // YouTube ya manda en portada, busqueda y canales. NO se buscan: probado el
+  // 2026-12-28, unas decenas de busquedas seguidas y Google corta la conexion
+  // ("Sorry...", 403) por robot.
+  const pases = new Map();                 // videoId -> parametro
+  function apuntarPase(ep) {
+    const w = ep && ep.watchEndpoint;
+    if (!w || typeof w.videoId !== 'string' || !/^YAHI/.test(w.playerParams || '')) return;
+    if (pases.size > 1500) pases.clear();
+    pases.set(w.videoId, w.playerParams);
   }
 
   function stripAds(node, depth, emptySlots) {
@@ -163,10 +188,22 @@
       }
       for (const key in node) {
         const v = node[key];
+        if (key === 'inlinePlaybackEndpoint') apuntarPase(v);
         if (v && typeof v === 'object' && stripAds(v, depth + 1, emptySlots)) changed = true;
       }
     } catch (_) { /* objeto sellado: se deja tal cual */ }
     return changed;
+  }
+
+  let frioListo = null;                    // datos de la previsualizacion, si ya llegaron
+  let frioEspera = null;                   // datos de la pagina, si llegaron ellos antes
+  function limpiarInicial(nombre, v) {
+    const frio = nombre === 'ytInitialPlayerResponse' && v && Array.isArray(v.adSlots) && v.adSlots.length &&
+      v.videoDetails;
+    stripAds(v);
+    if (!frio) return;
+    if (frioListo && frioListo.videoDetails.videoId === v.videoDetails.videoId) cambiarFlujo(v, frioListo);
+    else frioEspera = v;
   }
 
   // 1) Primera carga: ytInitialPlayerResponse (video) e ytInitialData (feed,
@@ -177,9 +214,9 @@
       Object.defineProperty(window, name, {
         configurable: true,
         get() { return stored; },
-        set(v) { if (ytEnabled) stripAds(v); stored = v; }
+        set(v) { if (ytEnabled) limpiarInicial(name, v); stored = v; }
       });
-      if (stored && ytEnabled) stripAds(stored);
+      if (stored && ytEnabled) limpiarInicial(name, stored);
     } catch (_) { /* si no se puede, quedan el CSS y el salto como respaldo */ }
   }
 
@@ -193,32 +230,167 @@
     /\/youtubei\/v1\/(player|get_watch|next|browse|search|reel\/reel_watch_sequence|reel\/reel_item_watch)(\?|$)/;
   const nativeFetch = window.fetch;
 
-  window.fetch = function fetch(input, init) {
-    const p = nativeFetch.apply(this, arguments);
-    if (!ytEnabled) return p;
+  // ── El flujo de video sin anuncios ────────────────────────────────────────
+  // Medido 2026-12-28. El servidor manda dos clases de anuncio:
+  //  - adPlacements: quitarlo no cuesta nada, el video arranca igual.
+  //  - adSlots: si se quita, el flujo de video viene con 5-13 s de castigo.
+  // El reproductor de previsualizacion (el de las miniaturas) recibe un flujo
+  // sin anuncios ni castigo. Se pide marcando la peticion como tal:
+  //   "eAFgAQ" vale para cualquier video y contesta en ~85 ms.
+  // Asi que:
+  //  1. La peticion ORIGINAL sale siempre, intacta y sin esperar a nada.
+  //  2. En paralelo se pide el flujo de previsualizacion, que llega antes.
+  //  3. Si la original trae adSlots, se le cambia SOLO el flujo de video.
+  // Controles, tarjetas, sonido, historial y subtitulos son los del video
+  // normal, y si algo falla la original ya esta en la mano. Los directos van
+  // igual (su previsualizacion trae el mismo retroceso de 12 h).
+  const MARCA_PREVIA = 'eAFgAQ';
 
-    let url = '';
+  async function pedirFlujo(contexto, peticion, cabeceras) {
+    const v = peticion.videoId;
+    for (const marca of [MARCA_PREVIA, pases.get(v)]) {
+      if (!marca) continue;
+      const resp = await nativeFetch.call(window, '/youtubei/v1/player?prettyPrint=false', {
+        method: 'POST', credentials: 'include', headers: cabeceras || { 'content-type': 'application/json' },
+        body: JSON.stringify(Object.assign({ context: contexto }, peticion, { params: marca })) });
+      const d = resp.ok ? await resp.json() : null;
+      if (d && d.playabilityStatus && d.playabilityStatus.status === 'OK' && d.streamingData &&
+          !conAnuncioEnFlujo(d) && d.videoDetails && d.videoDetails.videoId === v) return d;
+    }
+    return null;
+  }
+
+  // El cuerpo va comprimido (gzip) desde 2026-12.
+  async function leerCuerpo(req) {
+    const bytes = new Uint8Array(await req.clone().arrayBuffer());
+    let texto;
+    if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
+      texto = await new Response(new Blob([bytes]).stream()
+        .pipeThrough(new DecompressionStream('gzip'))).text();
+    } else texto = new TextDecoder().decode(bytes);
+    return JSON.parse(texto);
+  }
+
+  // Datos del reproductor dentro de la respuesta, esten donde esten.
+  function reproductores(o, n, lista) {
+    if (!o || typeof o !== 'object' || n > 8) return lista;
+    if (o.playabilityStatus && (o.videoDetails || o.playerConfig || o.streamingData)) { lista.push(o); return lista; }
+    for (const k in o) reproductores(o[k], n + 1, lista);
+    return lista;
+  }
+
+  function comoRespuesta(datos, resp) {
+    return new Response(JSON.stringify(datos), {
+      status: resp.status, statusText: resp.statusText, headers: resp.headers });
+  }
+
+  // Datos del reproductor de la previsualizacion, o null.
+  async function pedirPrevia(req) {
+    const datos = await leerCuerpo(req);
+    const pr = datos.playerRequest || datos;
+    const c = pr.playbackContext && pr.playbackContext.contentPlaybackContext;
+    const cliente = datos.context && datos.context.client;
+    if (!c || !cliente || cliente.clientName !== 'WEB') return null;     // solo la web normal
+    if (typeof pr.videoId !== 'string' || pr.params) return null;        // ya trae los suyos
+    if (/^\/shorts\//.test(c.currentUrl || '')) return null;
+    const cab = new Headers(req.headers);
+    cab.delete('content-encoding');
+    return pedirFlujo(datos.context, pr, cab);
+  }
+
+  function conAnuncioEnFlujo(r) { return Array.isArray(r.adSlots) && r.adSlots.length > 0; }
+  function esDirecto(r) {
+    const v = r.videoDetails || {};
+    return !!(v.isLive || v.isUpcoming || v.isPostLiveDvr || (r.playabilityStatus && r.playabilityStatus.liveStreamability));
+  }
+
+  // Cambia el flujo de video (y su configuracion firmada, que va con el).
+  function cambiarFlujo(r, previa) {
+    const de = previa.playerConfig && previa.playerConfig.mediaCommonConfig;
+    const a = r.playerConfig && r.playerConfig.mediaCommonConfig;
+    if (!de || !de.mediaUstreamerRequestConfig || !a) return false;
+    if ((previa.streamingData.adaptiveFormats || []).length <
+        (r.streamingData && r.streamingData.adaptiveFormats || []).length * 0.7) return false;
+    r.streamingData = previa.streamingData;
+    a.mediaUstreamerRequestConfig = de.mediaUstreamerRequestConfig;
+    return true;
+  }
+
+  // Video al que YouTube esta navegando ahora mismo.
+  let destino = null;                      // { v, href, t }
+
+  // Carga completa: los datos vienen dentro de la pagina y un script suyo los
+  // lee ~100 ms despues de llegar. Por eso el flujo limpio se pide antes, en
+  // cuanto la pagina da su contexto (la cabecera llega bastante antes que los
+  // datos). Si aun asi no llega a tiempo, el video arranca igual, con la espera.
+  async function arranqueEnFrio() {
+    if (location.hostname !== 'www.youtube.com' || location.pathname !== '/watch') return;
+    const v = new URL(location.href).searchParams.get('v');
+    if (!v) return;
+    let contexto = null, sts = 0;
+    for (let i = 0; i < 400; i++) {
+      try { contexto = window.ytcfg.get('INNERTUBE_CONTEXT'); sts = window.ytcfg.get('STS'); } catch (_) {}
+      if ((contexto && sts) || document.readyState === 'complete') break;
+      await new Promise(r => setTimeout(r, 8));
+    }
+    if (!contexto || !sts || !ytEnabled || contexto.client.clientName !== 'WEB') return;
+    const p = await pedirFlujo(contexto, { videoId: v, racyCheckOk: false, contentCheckOk: false,
+      playbackContext: { contentPlaybackContext: { currentUrl: location.pathname + location.search,
+        html5Preference: 'HTML5_PREF_WANTS', signatureTimestamp: sts } } });
+    if (!p) return;
+    frioListo = p;
+    if (frioEspera && frioEspera.videoDetails.videoId === v) cambiarFlujo(frioEspera, p);
+  }
+  Promise.resolve().then(arranqueEnFrio).catch(() => {});
+
+  async function podar(resp, previa) {
+    if (!resp || !resp.ok) return resp;
     try {
-      url = typeof input === 'string' ? input
-          : (input instanceof Request ? input.url : String(input || ''));
-    } catch (_) { return p; }
-    if (!DATA_ENDPOINT.test(url)) return p;
+      const datos = JSON.parse(await resp.clone().text());
+      const lista = previa ? reproductores(datos, 0, []) : [];
+      const r = lista.find(conAnuncioEnFlujo);
+      let cambio = false;
+      if (r) {
+        const p = await Promise.race([previa, new Promise(ok => setTimeout(ok, 2500))]);
+        const mismo = p && r.videoDetails && p.videoDetails.videoId === r.videoDetails.videoId;
+        cambio = !!mismo && cambiarFlujo(r, p);
+        // Un directo sin flujo limpio se deja tal cual lo manda YouTube.
+        if (!cambio && esDirecto(r)) return resp;
+        // Sin flujo limpio: una carga completa arranca antes que el castigo.
+        if (!cambio && destino && r.videoDetails && destino.v === r.videoDetails.videoId &&
+            Date.now() - destino.t < 15000) {
+          const u = new URL(destino.href, location.href);
+          destino = null;
+          if (location.href === u.href) location.reload(); else location.assign(u.href);
+        }
+      }
+      if (!stripAds(datos, 0, true) && !cambio) return resp;
+      return comoRespuesta(datos, resp);
+    } catch (_) { return resp; }
+  }
 
-    return p.then((resp) => {
-      if (!resp || !resp.ok) return resp;
-      return resp.clone().text().then((text) => {
-        try {
-          const data = JSON.parse(text);
-          if (!stripAds(data, 0, true)) return resp;
-          return new Response(JSON.stringify(data), {
-            status: resp.status,
-            statusText: resp.statusText,
-            headers: resp.headers
-          });
-        } catch (_) { return resp; }
-      }).catch(() => resp);
-    });
-  };
+  const VIDEO_ENDPOINT = /\/youtubei\/v1\/(player|get_watch)(\?|$)/;
+
+  // Proxy y no una funcion: para la pagina sigue siendo el fetch nativo.
+  window.fetch = new Proxy(nativeFetch, {
+    apply(nativo, self, args) {
+      const pedir = () => Reflect.apply(nativo, self, args);
+      if (!ytEnabled) return pedir();
+      let url = '';
+      try {
+        const i = args[0];
+        url = typeof i === 'string' ? i : (i instanceof Request ? i.url : String(i || ''));
+      } catch (_) { return pedir(); }
+      if (!DATA_ENDPOINT.test(url)) return pedir();
+      if (!VIDEO_ENDPOINT.test(url) || location.hostname !== 'www.youtube.com' ||
+          location.pathname.startsWith('/embed/')) return pedir().then(r => podar(r, null));
+      let copia = null;
+      try { copia = new Request(args[0] instanceof Request ? args[0].clone() : args[0], args[1]); } catch (_) {}
+      const original = pedir();
+      const previa = copia ? pedirPrevia(copia).catch(() => null) : Promise.resolve(null);
+      return original.then(r => podar(r, previa));
+    }
+  });
 
   // ── Salto activo (respaldo, y unico recurso contra anuncios cosidos) ──────
   let savedMuted = false;
@@ -324,7 +496,10 @@
   // Se retira el diálogo y se reanuda lo que el usuario había puesto. NO se
   // pulsa ninguno de sus botones —ni "Permitir anuncios" ni "Probar Premium"—:
   // esas son decisiones suyas, igual que con los banners de cookies.
-  const ENFORCE_SELECTOR = 'ytd-enforcement-message-view-model,yt-playability-error-supported-renderers';
+  // Solo SU mensaje. yt-playability-error-supported-renderers a secas es tambien
+  // el "Video no disponible", el de edad o el de pais: borrarlo dejaba el
+  // reproductor en negro sin explicar nada.
+  const ENFORCE_SELECTOR = 'ytd-enforcement-message-view-model';
 
   // Quitar el diálogo no basta: YouTube deja el vídeo pausado (verificado en
   // vivo: readyState 4 y 36 s ya en buffer, pero paused). Hay que reanudarlo
@@ -346,7 +521,8 @@
     try { aviso = document.querySelector(ENFORCE_SELECTOR); } catch (_) {}
 
     if (aviso) {
-      const dialogo = aviso.closest('tp-yt-paper-dialog,ytd-popup-container') || aviso;
+      const dialogo = aviso.closest('tp-yt-paper-dialog') ||
+        aviso.closest('yt-playability-error-supported-renderers') || aviso;
       try { dialogo.remove(); } catch (_) {}
       for (const b of document.querySelectorAll('tp-yt-iron-overlay-backdrop')) {
         try { b.remove(); } catch (_) {}
@@ -419,58 +595,89 @@
     }
   }).observe(document.documentElement, { childList: true, subtree: true });
 
-  // ── Cambiar de video con carga completa ───────────────────────────────────
-  // Medido en vivo (2026-11): al navegar DENTRO de YouTube, get_watch trae el
-  // anuncio en adSlots y, si se quita, el servidor castiga con una espera de
-  // ~12 s (backoff SABR firmado). En una carga completa el anuncio viene por
-  // adPlacements, se quita sin castigo y el video arranca en ~3 s. Asi que al
-  // abrir otro video se recarga la pagina en vez de dejar que YouTube navegue.
-  function watchTarget(u) {
+  window.addEventListener('yt-navigate-start', (e) => {
+    const d = e.detail || {};
+    destino = null;
+    if (!ytEnabled || d.pageType !== 'watch' || typeof d.url !== 'string') return;
     try {
-      const x = new URL(u, location.href);
-      if (x.origin !== location.origin || x.pathname !== '/watch') return null;
-      const v = x.searchParams.get('v');
-      if (!v) return null;
-      const cur = new URL(location.href);
-      // mismo video (p. ej. un enlace a un minuto concreto): no se recarga
-      if (cur.pathname === '/watch' && cur.searchParams.get('v') === v) return null;
-      return x;
-    } catch (_) { return null; }
+      const u = new URL(d.url, location.href);
+      const v = u.searchParams.get('v');
+      if (v) destino = { v, href: u.href, t: Date.now() };
+    } catch (_) {}
+  }, true);
+
+  // ── Calidad ───────────────────────────────────────────────────────────────
+  // YouTube recuerda la ultima calidad elegida y la usa aunque el reproductor
+  // ocupe 2700 px: se ve borroso con 4K disponible. Se pide la que llena el
+  // reproductor (contando el zoom de Windows) y como minimo 1080p. Solo se
+  // sube, nunca se baja; si eliges tu una calidad en el menu, manda la tuya; y
+  // si la red no da (dos parones), se devuelve a automatico.
+  const ALTURAS = { highres: 4320, hd2880: 2880, hd2160: 2160, hd1440: 1440, hd1080: 1080,
+                    hd720: 720, large: 480, medium: 360, small: 240, tiny: 144 };
+  const CLAVE_CALIDAD = 'yt-player-quality';
+  let calidadManual = false, calidadVideo = '', calidadPuesta = 0, parones = 0, calidadHora = 0;
+
+  function calidadActiva() {
+    return ytEnabled && !calidadManual &&
+      document.documentElement.getAttribute('data-shieldx-ytq') !== '0';
   }
 
-  // Clic normal sobre un enlace a otro video. Se respetan Ctrl/Cmd/Shift/
-  // clic central (pestaña nueva) y los botones que viven DENTRO de la
-  // miniatura ("Ver mas tarde", "Añadir a la cola").
   window.addEventListener('click', (e) => {
-    if (!ytEnabled || e.defaultPrevented || e.button !== 0 ||
-        e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-    const t = e.target;
-    if (!t || !t.closest) return;
-    const a = t.closest('a[href]');
-    if (!a || (a.target && a.target !== '_self')) return;
-    const btn = t.closest('button,[role="button"],ytd-thumbnail-overlay-toggle-button-renderer,yt-icon-button');
-    if (btn && a.contains(btn)) return;
-    const x = watchTarget(a.getAttribute('href'));
-    if (!x) return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    location.assign(x.href);
+    if (!e.isTrusted || !e.target || !e.target.closest) return;
+    const op = e.target.closest('.ytp-quality-menu .ytp-menuitem');
+    if (op) calidadManual = true;
   }, true);
 
-  // Lo que no pasa por un clic (reproduccion automatica, "siguiente" de una
-  // lista, teclado): YouTube anuncia la navegacion y se convierte en carga.
-  window.addEventListener('yt-navigate-start', (e) => {
-    if (!ytEnabled) return;
-    const d = e.detail || {};
-    if (d.pageType !== 'watch' || typeof d.url !== 'string') return;
-    const x = watchTarget(d.url);
-    if (x) location.assign(x.href);
+  document.addEventListener('waiting', (e) => {
+    // Los parones de los primeros segundos o al saltar en el video son normales.
+    const v = e.target;
+    if (!calidadPuesta || !v || v.seeking || Date.now() - calidadHora < 5000) return;
+    if (++parones < 2) return;
+    try { document.getElementById('movie_player').setPlaybackQualityRange('auto', 'auto'); } catch (_) {}
+    calidadPuesta = Infinity;              // en este video ya no se insiste
   }, true);
+
+  function elegirCalidad(niveles, alto) {
+    const hs = niveles.map(n => ALTURAS[n]).filter(Boolean).sort((a, b) => a - b);
+    if (!hs.length) return 0;
+    const meta = Math.max(1080, alto * 0.9);
+    return hs.find(h => h >= meta) || hs[hs.length - 1];
+  }
+
+  function ajustarCalidad() {
+    if (!calidadActiva() || location.pathname !== '/watch' || adIsShowing()) return;
+    const p = document.getElementById('movie_player');
+    if (!p || typeof p.setPlaybackQualityRange !== 'function' || typeof p.getAvailableQualityLevels !== 'function') return;
+    const info = (p.getVideoData && p.getVideoData()) || {};
+    if (info.isLive) return;                                // un directo se queda en automatico
+    const id = info.video_id || '';
+    if (id !== calidadVideo) { calidadVideo = id; calidadPuesta = 0; parones = 0; }
+    if (p.getPlayerState() !== 1) return;
+    const red = navigator.connection || {};
+    if (red.saveData) return;
+    let alto = p.clientHeight * (window.devicePixelRatio || 1);
+    if (red.downlink && red.downlink < 8) alto = 1080;     // red justa: no pasar de 1080p
+    const h = elegirCalidad(p.getAvailableQualityLevels() || [], alto);
+    if (!h || h <= calidadPuesta) return;
+    calidadPuesta = h;
+    if ((ALTURAS[p.getPlaybackQuality()] || 0) >= h) return;
+    const nombre = Object.keys(ALTURAS).find(k => ALTURAS[k] === h);
+    // La preferencia guardada es TUYA: se deja como estaba.
+    let antes = null;
+    try { antes = localStorage.getItem(CLAVE_CALIDAD); } catch (_) {}
+    calidadHora = Date.now();
+    p.setPlaybackQualityRange(nombre, nombre);
+    try {
+      if (antes === null) localStorage.removeItem(CLAVE_CALIDAD);
+      else localStorage.setItem(CLAVE_CALIDAD, antes);
+    } catch (_) {}
+  }
 
   // ── Arranque ──────────────────────────────────────────────────────────────
   function start() {
     removeAdNodes(document.documentElement);
     setInterval(() => { skipAd(); clearEnforcement(); }, 200);
+    setInterval(() => { try { ajustarCalidad(); } catch (_) {} }, 700);
   }
 
   if (document.readyState === 'loading') {
